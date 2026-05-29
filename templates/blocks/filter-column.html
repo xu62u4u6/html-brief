@@ -1,0 +1,55 @@
+<!--
+  RECIPE: Google-Sheets-style column-header filter (the filter "hidden in the column").
+  The fully-wired, runnable version lives in templates/blocks/table.html. This file documents the PATTERN
+  so you can add ONE filter type to a table without reading the whole block.
+
+  ── Mental model ────────────────────────────────────────────────────────────
+  Each column header carries a ▾ button. Clicking it opens a shared popover positioned under the
+  button. The popover holds ONE control whose type depends on the column:
+      categorical (≤~15 distinct) → checkbox list + "all"
+      numeric/continuous          → dual range slider (see range-slider.html)
+      free text                   → substring input
+  Filters across columns combine with AND through a single registry — never call list.filter()
+  once per column (later calls clobber earlier ones). PATTERNS.md #2.
+
+  ── The registry (the whole trick) ─────────────────────────────────────────── -->
+<script>
+// activeFilters: cls -> predicate(listItem). One master filter ANDs them all.
+// filterState: cls -> serializable UI state, so reopening a popover reflects active filters.
+const activeFilters = {};
+const filterState = {};
+function applyFilters(list) {
+  const preds = Object.values(activeFilters);
+  list.filter(preds.length ? (item => preds.every(p => p(item))) : undefined);
+}
+
+// CATEGORICAL — selected is a Set of allowed values; when ALL are selected, drop the filter.
+function setCategorical(list, cls, selected, allCount) {
+  if (selected.size === allCount) { delete activeFilters[cls]; delete filterState[cls]; }
+  else { filterState[cls] = { type:'categorical', selected:[...selected] }; activeFilters[cls] = item => selected.has(item.values()[cls]); }
+  applyFilters(list);
+}
+
+// NUMERIC — [lo,hi]; when it spans the full [min,max], drop the filter.
+function setRange(list, cls, lo, hi, min, max) {
+  if (min === max || (lo <= min && hi >= max)) { delete activeFilters[cls]; delete filterState[cls]; }
+  else { filterState[cls] = { type:'range', lo, hi }; activeFilters[cls] = item => { const v = parseFloat(item.values()[cls]); return v >= lo && v <= hi; }; }
+  applyFilters(list);
+}
+
+// TEXT — substring (case-insensitive); empty drops the filter.
+function setText(list, cls, term) {
+  term = term.trim().toLowerCase();
+  if (!term) { delete activeFilters[cls]; delete filterState[cls]; }
+  else { filterState[cls] = { type:'text', term }; activeFilters[cls] = item => item.values()[cls].toLowerCase().includes(term); }
+  applyFilters(list);
+}
+</script>
+<!--
+  ── Notes ─────────────────────────────────────────────────────────────────────
+  • item.values()[cls] returns the cell's text (List.js indexes by the `valueNames` class).
+    For numbers it's the formatted string → parseFloat it.
+  • List.js .search() (global box) and .filter() stack — both narrow the visible set. Fine.
+  • Mark the ▾ button .on when activeFilters[cls] exists, so users see which columns are filtered.
+  • Categorical + numeric coexist on the same table; classify each column up front (SKILL Step 3).
+-->

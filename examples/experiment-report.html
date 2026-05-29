@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ADNI Experiment Report · html-brief</title>
+<meta name="generator" content="/html-brief" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,900;1,9..144,500&family=JetBrains+Mono:wght@400;500;700&family=Archivo:wght@400;500;600&display=swap" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/list.js/2.3.1/list.min.js"></script>
+<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+<style>
+  /* MOOD: lab — plaster ground · ink · vermilion accent */
+  :root {
+    --ground:#f3efe6; --ink:#1a1714; --accent:#d6361f; --mute:#6f665a; --hair:#d8cfbd; --panel:#fbf9f4;
+    --display:'Fraunces', serif; --body:'Archivo', system-ui, sans-serif; --mono:'JetBrains Mono', monospace;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink); font-family:var(--body); -webkit-font-smoothing:antialiased; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.045;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .wrap { position:relative; z-index:1; max-width:960px; margin:0 auto; padding:64px 40px 96px; display:flex; flex-direction:column; gap:56px; }
+  .eyebrow { font-family:var(--mono); font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--mute); display:flex; gap:14px; align-items:center; }
+  .eyebrow .dash { flex:1; height:1px; background:var(--hair); }
+  h1 { font-family:var(--display); font-weight:900; font-size:clamp(40px,7vw,76px); line-height:.92; letter-spacing:-.02em; margin:14px 0 8px; }
+  h1 em { font-style:italic; font-weight:500; color:var(--accent); }
+  .lede { font-family:var(--mono); font-size:12px; color:var(--mute); }
+  section.block > h2 { font-family:var(--display); font-size:24px; margin:0 0 18px; }
+
+  /* ===== inlined block styles (table / experiment / flowchart) ===== */
+  .hb-toolbar { display:flex; align-items:baseline; gap:14px; border-bottom:2px solid var(--ink); padding-bottom:8px; margin-bottom:4px; }
+  .hb-toolbar label { font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent); }
+  .hb-search { flex:1; border:none; background:transparent; outline:none; color:var(--ink); font-size:18px; font-family:var(--display); }
+  .hb-search::placeholder { color:var(--hair); font-style:italic; }
+  .hb-table { width:100%; border-collapse:collapse; }
+  .hb-table th { font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); border-bottom:1px solid var(--hair); white-space:nowrap; padding:0; cursor:grab; user-select:none; }
+  .hb-table th .hb-th { display:flex; align-items:center; gap:4px; padding:9px 12px; }
+  .hb-table th.num .hb-th { justify-content:flex-end; }
+  .hb-table th .sort { all:unset; cursor:pointer; flex:1; } .hb-table th.num .sort { flex:none; }
+  .hb-table th.asc .sort::after { content:" ↑"; color:var(--accent); } .hb-table th.desc .sort::after { content:" ↓"; color:var(--accent); }
+  .hb-table th .filt { all:unset; cursor:pointer; font-size:11px; color:var(--hair); padding:0 2px; } .hb-table th .filt:hover { color:var(--mute); } .hb-table th .filt.on { color:var(--accent); }
+  .hb-table th.dragging { opacity:.35; } .hb-table th.drop-target { box-shadow:inset 2px 0 0 var(--accent); }
+  .hb-table td { font-size:13px; padding:11px 12px; border-bottom:1px solid var(--hair); }
+  .hb-table tbody tr:hover td { background:color-mix(in srgb, var(--accent) 7%, transparent); }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; font-family:var(--mono); }
+  .hb-pop { position:absolute; z-index:50; min-width:180px; background:var(--panel); border:1px solid var(--hair); border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,.14); padding:12px; display:none; font-family:var(--body); }
+  .hb-pop.open { display:block; }
+  .hb-pop .opt { display:flex; align-items:center; gap:8px; font-size:12px; padding:3px 0; cursor:pointer; } .hb-pop .opt input { accent-color:var(--accent); }
+  .hb-pop .head { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); margin-bottom:8px; font-family:var(--mono); display:flex; justify-content:space-between; } .hb-pop .head a { color:var(--accent); cursor:pointer; }
+  .hb-pop input[type=text] { width:100%; box-sizing:border-box; border:1px solid var(--hair); border-radius:6px; padding:6px 8px; font-size:12px; }
+  .hb-readout { display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; color:var(--mute); margin-bottom:6px; }
+  .hb-range { position:relative; height:28px; } .hb-range .rail, .hb-range .fill { position:absolute; top:12px; height:4px; border-radius:2px; } .hb-range .rail { left:0; right:0; background:var(--hair); } .hb-range .fill { background:var(--accent); }
+  .hb-range input { -webkit-appearance:none; appearance:none; position:absolute; left:0; top:0; width:100%; height:28px; margin:0; background:transparent; pointer-events:none; }
+  .hb-range input::-webkit-slider-thumb { -webkit-appearance:none; pointer-events:auto; height:16px; width:16px; border-radius:50%; background:var(--panel); border:2px solid var(--accent); cursor:grab; }
+  .hb-range input::-moz-range-thumb { pointer-events:auto; height:16px; width:16px; border-radius:50%; background:var(--panel); border:2px solid var(--accent); cursor:grab; }
+  .hb-range input::-webkit-slider-runnable-track { background:transparent; border:none; }
+
+  .hb-exp { display:flex; flex-direction:column; gap:32px; }
+  .hb-exp h3 { font-family:var(--display); font-size:14px; margin:0 0 12px; }
+  .hb-metrics { width:100%; border-collapse:collapse; }
+  .hb-metrics th { text-align:left; font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); border-bottom:1px solid var(--hair); padding:8px 10px; } .hb-metrics th.num, .hb-metrics td.num { text-align:right; }
+  .hb-metrics td { padding:12px 10px; border-bottom:1px solid var(--hair); font-size:13px; }
+  .hb-metrics .mnum { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+  .hb-metrics .spark { display:block; height:2px; background:var(--hair); margin-top:5px; } .hb-metrics .spark > i { display:block; height:2px; background:var(--accent); }
+  .hb-cm { display:inline-grid; gap:3px; font-family:var(--mono); grid-template-columns:auto auto auto; }
+  .hb-cm .cell { display:flex; align-items:center; justify-content:center; width:74px; height:54px; border-radius:6px; font-size:15px; font-weight:700; }
+  .hb-cm .axis { color:var(--mute); font-size:10px; letter-spacing:.08em; text-transform:uppercase; display:flex; align-items:center; justify-content:center; }
+  .hb-timeline { display:flex; flex-direction:column; border-left:2px solid var(--hair); padding-left:18px; }
+  .hb-timeline .ev { position:relative; padding:0 0 18px; } .hb-timeline .ev::before { content:""; position:absolute; left:-25px; top:3px; width:10px; height:10px; border-radius:50%; background:var(--accent); border:2px solid var(--ground); }
+  .hb-timeline .ev time { font-family:var(--mono); font-size:11px; color:var(--mute); } .hb-timeline .ev p { margin:2px 0 0; font-size:13px; }
+
+  .hb-flow { border:1px solid var(--hair); border-radius:8px; background:var(--panel); background-image:radial-gradient(var(--hair) 1px, transparent 1px); background-size:22px 22px; }
+  .hb-flow svg { display:block; width:100%; height:100%; }
+  .hb-flow .edge { fill:none; stroke:var(--accent); stroke-width:2; }
+  .hb-flow .node rect { fill:var(--panel); stroke:var(--ink); stroke-width:1.5; cursor:grab; filter:drop-shadow(2px 3px 0 color-mix(in srgb, var(--ink) 10%, transparent)); }
+  .hb-flow .node:hover rect { stroke:var(--accent); }
+  .hb-flow .node .label { fill:var(--ink); font-family:var(--display); font-weight:500; font-size:15px; pointer-events:none; user-select:none; }
+  .hb-flow .node .idx { fill:var(--accent); font-family:var(--mono); font-size:10px; pointer-events:none; }
+  .hb-flow .port { fill:var(--accent); stroke:var(--panel); stroke-width:2; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="eyebrow"><span>ADNI</span><span>Experiment Report</span><span class="dash"></span><span>Mood · lab</span></div>
+  <h1>Cox tabular <em>meta</em></h1>
+  <p class="lede">// interactive: search · sort · column-filter (categorical + range) · column-drag · draggable pipeline</p>
+
+  <!-- ===== TABLE BLOCK ===== -->
+  <section class="block">
+    <h2>Runs</h2>
+    <div id="tablewrap">
+      <div class="hb-toolbar"><label>Filter /</label><input class="hb-search search" placeholder="search all columns…" aria-label="Search all table columns" /></div>
+      <table class="hb-table" id="hbtbl"><thead><tr id="hbhead"></tr></thead><tbody class="list" id="hbbody"></tbody></table>
+    </div>
+    <div class="hb-pop" id="hbpop" role="dialog" aria-modal="false" aria-label="Column filter"></div>
+  </section>
+
+  <!-- ===== EXPERIMENT BLOCK ===== -->
+  <section class="block">
+    <h2>Best run</h2>
+    <div class="hb-exp">
+      <section><h3>Metrics</h3><table class="hb-metrics" id="hbmetrics"></table></section>
+      <section><h3>Confusion Matrix (test)</h3><div class="hb-cm" id="hbcm"></div></section>
+      <section><h3>Run timeline</h3><div class="hb-timeline" id="hbtimeline"></div></section>
+    </div>
+  </section>
+
+  <!-- ===== FLOWCHART BLOCK ===== -->
+  <section class="block">
+    <h2>Pipeline</h2>
+    <div class="hb-flow" id="flowapp" style="height:480px;"><flow-figure :nodes="nodes" :edges="edges" /></div>
+  </section>
+</main>
+
+<script>
+/* ---------- TABLE ---------- */
+(function () {
+  const COLUMNS = [
+    { key:'exp', label:'Experiment', cls:'c-exp', filter:'text' },
+    { key:'mod', label:'Modality', cls:'c-mod', filter:'categorical' },
+    { key:'auprc', label:'AUPRC', cls:'c-auprc', num:true, filter:'range' },
+    { key:'cidx', label:'C-index', cls:'c-cidx', num:true, filter:'range' },
+    { key:'status', label:'Status', cls:'c-status', filter:'categorical' },
+  ];
+  const DATA = [
+    { exp:'mni_resnet18_cn_d', mod:'MRI', auprc:0.812, cidx:0.741, status:'done' },
+    { exp:'hippo_dense121_pmci', mod:'MRI', auprc:0.498, cidx:0.612, status:'running' },
+    { exp:'cox_tabular_meta', mod:'Tabular', auprc:0.873, cidx:0.851, status:'done' },
+    { exp:'pet_suvr_baseline', mod:'PET', auprc:0.667, cidx:0.704, status:'done' },
+    { exp:'image_cox_stacking', mod:'Fusion', auprc:0.844, cidx:0.829, status:'running' },
+    { exp:'mini_i2moe_v1', mod:'Fusion', auprc:0.521, cidx:0.598, status:'failed' },
+    { exp:'mni_slice_attn_cn_ad', mod:'MRI', auprc:0.901, cidx:0.812, status:'done' },
+    { exp:'radiomics_catboost', mod:'Tabular', auprc:0.733, cidx:0.690, status:'done' },
+  ];
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+  const linkify = value => esc(value).replace(/\bhttps?:\/\/[^\s<]+/g, url => `<a href="${url}" rel="noopener noreferrer">${url}</a>`);
+  const fmt = (c, v) => c.num ? esc(Number(v).toFixed(3)) : linkify(v);
+  const raw = (c, row) => c.num ? Number(row[c.key]).toFixed(3) : String(row[c.key] ?? '');
+  document.getElementById('hbhead').innerHTML = COLUMNS.map(c => `<th${c.num ? ' class="num"' : ''} data-cls="${esc(c.cls)}" draggable="true"><span class="hb-th"><button class="sort" data-sort="${esc(c.cls)}">${esc(c.label)}</button>${c.filter ? `<button class="filt" data-cls="${esc(c.cls)}" aria-label="Filter ${esc(c.label)}" aria-expanded="false">▾</button>` : ''}</span></th>`).join('');
+  document.getElementById('hbbody').innerHTML = DATA.map(row => `<tr>${COLUMNS.map(c => `<td${c.num ? ' class="num"' : ''}><span class="${esc(c.cls)}">${fmt(c, row[c.key])}</span></td>`).join('')}</tr>`).join('');
+  const list = new List('tablewrap', { valueNames: COLUMNS.map(c => c.cls), listClass:'list', searchClass:'search' });
+  const activeFilters = {};
+  const filterState = {};
+  const apply = () => { const p = Object.values(activeFilters); list.filter(p.length ? (it => p.every(f => f(it))) : undefined); };
+  const filterButton = cls => document.querySelector(`.filt[data-cls="${CSS.escape(cls)}"]`);
+  const markFilter = (cls, on) => { const btn = filterButton(cls); if (!btn) return; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); };
+  list.on('sortComplete', () => document.querySelectorAll('#hbhead th').forEach(th => { const b = th.querySelector('.sort'); th.classList.toggle('asc', !!b && b.classList.contains('asc')); th.classList.toggle('desc', !!b && b.classList.contains('desc')); }));
+  const pop = document.getElementById('hbpop'); let popCls = null;
+  const uniq = cls => { const col = COLUMNS.find(c => c.cls === cls); return [...new Set(DATA.map(r => raw(col, r)))]; };
+  const rng = cls => { const k = COLUMNS.find(c => c.cls === cls).key; const xs = DATA.map(r => +r[k]); return [Math.min(...xs), Math.max(...xs)]; };
+  const closePop = () => { if (popCls) filterButton(popCls)?.setAttribute('aria-expanded', 'false'); pop.classList.remove('open'); popCls = null; };
+  function openCategorical(cls) {
+    const vals = uniq(cls);
+    const selected = filterState[cls]?.type === 'categorical' ? new Set(filterState[cls].selected) : new Set(vals);
+    pop.innerHTML = `<div class="head"><span>Filter</span><a data-all role="button" tabindex="0">all</a></div>` + vals.map(v => `<label class="opt"><input type="checkbox" value="${esc(v)}"${selected.has(v) ? ' checked' : ''}>${linkify(v)}</label>`).join('');
+    const sync = () => { const ch = [...pop.querySelectorAll('input')].filter(i => i.checked).map(i => i.value); if (ch.length === vals.length) { delete activeFilters[cls]; delete filterState[cls]; } else { const s = new Set(ch); filterState[cls] = { type:'categorical', selected:ch }; activeFilters[cls] = it => s.has(it.values()[cls]); } markFilter(cls, !!activeFilters[cls]); apply(); };
+    pop.querySelectorAll('input').forEach(i => i.addEventListener('change', sync));
+    pop.querySelector('[data-all]').addEventListener('click', () => { pop.querySelectorAll('input').forEach(i => i.checked = true); sync(); });
+  }
+  function openRange(cls) {
+    const [min, max] = rng(cls); const span = max - min; const state = filterState[cls]?.type === 'range' ? filterState[cls] : { lo:min, hi:max }; const step = span ? span / 100 : 1;
+    pop.innerHTML = `<div class="head"><span>Range</span><a data-all>reset</a></div><div class="hb-readout"><span id="rlo"></span><span id="rhi"></span></div><div class="hb-range"><div class="rail"></div><div class="fill" id="rfill"></div><input type="range" id="lo" min="${min}" max="${max}" step="${step}" value="${state.lo}" aria-label="Minimum ${esc(cls)}"${span ? '' : ' disabled'}><input type="range" id="hi" min="${min}" max="${max}" step="${step}" value="${state.hi}" aria-label="Maximum ${esc(cls)}"${span ? '' : ' disabled'}></div>`;
+    const lo = pop.querySelector('#lo'), hi = pop.querySelector('#hi'), fill = pop.querySelector('#rfill'), rl = pop.querySelector('#rlo'), rh = pop.querySelector('#rhi');
+    const sync = () => { let a = +lo.value, b = +hi.value; if (a > b) [a, b] = [b, a]; const pa = span ? (a - min) / span * 100 : 0, pb = span ? (b - min) / span * 100 : 100; fill.style.left = pa + '%'; fill.style.width = (pb - pa) + '%'; rl.textContent = a.toFixed(3); rh.textContent = b.toFixed(3); if (!span || (a <= min && b >= max)) { delete activeFilters[cls]; delete filterState[cls]; } else { filterState[cls] = { type:'range', lo:a, hi:b }; activeFilters[cls] = it => { const v = parseFloat(it.values()[cls]); return v >= a && v <= b; }; } markFilter(cls, !!activeFilters[cls]); apply(); };
+    lo.addEventListener('input', sync); hi.addEventListener('input', sync); pop.querySelector('[data-all]').addEventListener('click', () => { lo.value = min; hi.value = max; sync(); }); sync();
+  }
+  function openText(cls) {
+    const term = filterState[cls]?.type === 'text' ? filterState[cls].term : '';
+    pop.innerHTML = `<div class="head"><span>Contains</span><a data-all role="button" tabindex="0">clear</a></div><input type="text" placeholder="text…" value="${esc(term)}" aria-label="Text filter">`;
+    const inp = pop.querySelector('input');
+    const sync = () => { const t = inp.value.trim().toLowerCase(); if (!t) { delete activeFilters[cls]; delete filterState[cls]; } else { filterState[cls] = { type:'text', term:inp.value }; activeFilters[cls] = it => it.values()[cls].toLowerCase().includes(t); } markFilter(cls, !!activeFilters[cls]); apply(); };
+    inp.addEventListener('input', sync); pop.querySelector('[data-all]').addEventListener('click', () => { inp.value = ''; sync(); }); inp.focus();
+  }
+  document.getElementById('hbhead').addEventListener('click', e => {
+    const btn = e.target.closest('.filt'); if (!btn) return; e.stopPropagation();
+    const cls = btn.dataset.cls, col = COLUMNS.find(c => c.cls === cls);
+    if (popCls === cls && pop.classList.contains('open')) { closePop(); return; }
+    closePop();
+    popCls = cls;
+    if (col.filter === 'categorical') openCategorical(cls); else if (col.filter === 'range') openRange(cls); else openText(cls);
+    const r = btn.getBoundingClientRect(); pop.style.left = (window.scrollX + r.left - 8) + 'px'; pop.style.top = (window.scrollY + r.bottom + 6) + 'px'; pop.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+  });
+  document.addEventListener('click', e => { if (!pop.contains(e.target) && !e.target.closest('.filt')) closePop(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+  const table = document.getElementById('hbtbl'); let dragCol = null; const idx = th => [...th.parentNode.children].indexOf(th);
+  const moveColumn = (from, to) => { if (from === to || from == null) return; [...table.querySelectorAll('tr')].forEach(tr => { const c = [...tr.children], n = c[from]; tr.insertBefore(n, from < to ? c[to].nextSibling : c[to]); }); };
+  document.querySelectorAll('#hbhead th').forEach(th => {
+    th.addEventListener('dragstart', () => { dragCol = idx(th); th.classList.add('dragging'); });
+    th.addEventListener('dragend', () => th.classList.remove('dragging'));
+    th.addEventListener('dragover', e => { e.preventDefault(); th.classList.add('drop-target'); });
+    th.addEventListener('dragleave', () => th.classList.remove('drop-target'));
+    th.addEventListener('drop', e => { e.preventDefault(); th.classList.remove('drop-target'); moveColumn(dragCol, idx(th)); dragCol = null; });
+  });
+})();
+
+/* ---------- EXPERIMENT ---------- */
+(function () {
+  const METRICS = [{ name:'AUPRC', value:0.873, max:1 }, { name:'AUROC', value:0.911, max:1 }, { name:'C-index', value:0.851, max:1 }, { name:'Recall', value:0.742, max:1 }];
+  const CM = { labels:['CN','AD'], matrix:[[42, 6], [9, 38]] };
+  const TIMELINE = [{ t:'08:12', text:'Job submitted · mni_b2 · cox_tabular_meta' }, { t:'08:40', text:'Epoch 12 — best val/auprc 0.861 checkpointed' }, { t:'09:55', text:'Training complete · test C-index 0.851' }];
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+  const linkify = value => esc(value).replace(/\bhttps?:\/\/[^\s<]+/g, url => `<a href="${url}" rel="noopener noreferrer">${url}</a>`);
+  const pct = (value, max) => max ? Math.max(0, Math.min(100, value / max * 100)) : 0;
+  document.getElementById('hbmetrics').innerHTML = `<thead><tr><th>Metric</th><th class="num">Value</th></tr></thead><tbody>` + METRICS.map(m => `<tr><td>${linkify(m.name)}</td><td class="num"><span class="mnum">${esc(m.value.toFixed(3))}</span><span class="spark"><i style="width:${pct(m.value, m.max).toFixed(0)}%"></i></span></td></tr>`).join('') + `</tbody>`;
+  const cm = document.getElementById('hbcm'); const mx = Math.max(...CM.matrix.flat(), 1);
+  let html = `<div class="axis"></div>` + CM.labels.map(l => `<div class="axis">pred ${linkify(l)}</div>`).join('');
+  CM.matrix.forEach((row, i) => { html += `<div class="axis">true ${linkify(CM.labels[i])}</div>`; row.forEach((v, j) => { const on = i === j; const a = v / mx; const bg = on ? `color-mix(in srgb, var(--accent) ${Math.round(a*70)+15}%, var(--panel))` : `color-mix(in srgb, var(--mute) ${Math.round(a*40)+8}%, var(--panel))`; html += `<div class="cell" style="background:${bg}; color:${on ? 'var(--panel)' : 'var(--ink)'}">${esc(v)}</div>`; }); });
+  cm.innerHTML = html;
+  document.getElementById('hbtimeline').innerHTML = TIMELINE.map(e => `<div class="ev"><time>${linkify(e.t)}</time><p>${linkify(e.text)}</p></div>`).join('');
+})();
+
+/* ---------- FLOWCHART ---------- */
+(function () {
+  const { createApp } = Vue; const NW = 158, NH = 64;
+  const FlowFigure = {
+    props: { nodes: Array, edges: Array },
+    data() { return { drag: null, NW, NH }; },
+    computed: {
+      W() { return Math.max(...this.nodes.map(n => n.x)) + NW + 60; },
+      H() { return Math.max(...this.nodes.map(n => n.y)) + NH + 60; },
+      wires() { return this.edges.map(e => { const s = this.byId(e.from), t = this.byId(e.to); const a = this.anchor(s, this.cx(t), this.cy(t)); const b = this.anchor(t, this.cx(s), this.cy(s)); return { d: this.edgePath(a, b), a, b }; }); },
+    },
+    methods: {
+      byId(id) { return this.nodes.find(n => n.id === id); }, cx(n) { return n.x + NW / 2; }, cy(n) { return n.y + NH / 2; },
+      anchor(n, tx, ty) { const cx = this.cx(n), cy = this.cy(n), dx = tx - cx, dy = ty - cy; const s = Math.min(dx ? (NW / 2) / Math.abs(dx) : Infinity, dy ? (NH / 2) / Math.abs(dy) : Infinity); return { x: cx + dx * s, y: cy + dy * s }; },
+      edgePath(a, b) { const dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) >= Math.abs(dy)) { const k = Math.max(30, Math.abs(dx) * 0.5) * (Math.sign(dx) || 1); return `M ${a.x} ${a.y} C ${a.x + k} ${a.y} ${b.x - k} ${b.y} ${b.x} ${b.y}`; } const k = Math.max(30, Math.abs(dy) * 0.5) * (Math.sign(dy) || 1); return `M ${a.x} ${a.y} C ${a.x} ${a.y + k} ${b.x} ${b.y - k} ${b.x} ${b.y}`; },
+      slices(n) { return n.variant === 'stack' ? [2, 1, 0] : [0]; },
+      onDown(ev, n) { this.drag = { n, ox: ev.clientX - n.x, oy: ev.clientY - n.y }; },
+      onMove(ev) { if (this.drag) { this.drag.n.x = ev.clientX - this.drag.ox; this.drag.n.y = ev.clientY - this.drag.oy; } },
+      onUp() { this.drag = null; },
+    },
+    template: `<svg :viewBox="'0 0 ' + W + ' ' + H" @mousemove="onMove" @mouseup="onUp" @mouseleave="onUp"><defs><marker id="hbarrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)" /></marker></defs><path v-for="(w,i) in wires" :key="'e'+i" :d="w.d" class="edge" marker-end="url(#hbarrow)" /><g v-for="(n,i) in nodes" :key="n.id" class="node" :transform="'translate('+n.x+','+n.y+')'" @mousedown="onDown($event, n)"><rect v-for="s in slices(n)" :key="s" :x="s*5" :y="-s*5" :width="NW" :height="NH" rx="6" /><text class="idx" x="14" y="20">{{ String(i+1).padStart(2,'0') }}</text><text class="label" :x="NW/2" :y="NH/2+11" text-anchor="middle">{{ n.label }}</text></g><circle v-for="(w,i) in wires" :key="'pa'+i" class="port" :cx="w.a.x" :cy="w.a.y" r="4" /><circle v-for="(w,i) in wires" :key="'pb'+i" class="port" :cx="w.b.x" :cy="w.b.y" r="4" /></svg>`,
+  };
+  createApp({
+    components: { 'flow-figure': FlowFigure },
+    data() { return {
+      nodes: [
+        { id:'mri', label:'MRI volume', x:48, y:60, variant:'stack' },
+        { id:'cnn', label:'CNN Backbone', x:330, y:60 },
+        { id:'tab', label:'Tabular MLP', x:48, y:240 },
+        { id:'fuse', label:'Cox Meta', x:330, y:240 },
+        { id:'risk', label:'Risk score', x:612, y:150 },
+      ],
+      edges: [ { from:'mri', to:'cnn' }, { from:'cnn', to:'fuse' }, { from:'tab', to:'fuse' }, { from:'fuse', to:'risk' } ],
+    }; },
+  }).mount('#flowapp');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!--
+  RECIPE: hand-rolled column drag (reorder columns by dragging the header).
+  Runnable version is in templates/blocks/table.html. Pure native drag events — no library.
+  PATTERNS.md #2: reorders <th> + the matching <td> in every row; reads the live index
+  (not a captured closure), so it stays correct after repeated moves and never breaks
+  List.js sort/search (those key off classes/values, not column position).
+
+  Wiring: make each <th draggable="true">; on drop, move the dragged column to the target index.
+-->
+<script>
+function enableColumnDrag(tableEl, headRowEl) {
+  let dragCol = null;
+  const idx = th => [...th.parentNode.children].indexOf(th);   // live index
+
+  function moveColumn(from, to) {
+    if (from === to || from == null) return;
+    [...tableEl.querySelectorAll('tr')].forEach(tr => {        // header row + every body row
+      const cells = [...tr.children], node = cells[from];
+      tr.insertBefore(node, from < to ? cells[to].nextSibling : cells[to]);
+    });
+  }
+
+  headRowEl.querySelectorAll('th').forEach(th => {
+    th.addEventListener('dragstart', () => { dragCol = idx(th); th.classList.add('dragging'); });
+    th.addEventListener('dragend',   () => th.classList.remove('dragging'));
+    th.addEventListener('dragover',  e => { e.preventDefault(); th.classList.add('drop-target'); });
+    th.addEventListener('dragleave', () => th.classList.remove('drop-target'));
+    th.addEventListener('drop', e => {
+      e.preventDefault(); th.classList.remove('drop-target');
+      moveColumn(dragCol, idx(th)); dragCol = null;
+    });
+  });
+}
+</script>
+<!-- CSS hooks: th.dragging { opacity:.35 }  th.drop-target { box-shadow: inset 2px 0 0 var(--accent) } -->

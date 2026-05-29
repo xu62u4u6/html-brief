@@ -1,0 +1,242 @@
+<!--
+  BLOCK: interactive table  (List.js + hand-rolled column-filter + column-drag)
+  Mixins present (all independent — keep/remove freely):
+    search · sort · column-filter(categorical checkbox | numeric range | text) · column-drag
+  How to adapt: replace COLUMNS + DATA; set each column's `filter` to 'categorical' | 'range' | 'text' | null.
+  Tokens (--ground/--ink/--accent/--mute/--hair/--panel) come from the page's :root — do NOT hardcode colors.
+  See PATTERNS.md #1,#2,#3 (List.js on existing DOM, filter⟂sort⟂drag, numeric header alignment).
+  CDN: <script src="https://cdnjs.cloudflare.com/ajax/libs/list.js/2.3.1/list.min.js"></script>
+-->
+<style>
+  .hb-table-wrap { font-family: var(--body, system-ui, sans-serif); color: var(--ink); }
+  .hb-toolbar { display:flex; align-items:baseline; gap:14px; border-bottom:2px solid var(--ink); padding-bottom:8px; margin-bottom:4px; }
+  .hb-toolbar label { font-family: var(--mono, ui-monospace, monospace); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent); white-space:nowrap; }
+  .hb-search { flex:1; border:none; background:transparent; outline:none; color:var(--ink); font-size:18px; font-family:var(--display, inherit); }
+  .hb-search::placeholder { color:var(--hair); font-style:italic; }
+
+  .hb-table { width:100%; border-collapse:collapse; }
+  .hb-table th { font-family:var(--mono, ui-monospace, monospace); font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); border-bottom:1px solid var(--hair); white-space:nowrap; padding:0; cursor:grab; user-select:none; }
+  .hb-table th .hb-th { display:flex; align-items:center; gap:4px; padding:9px 12px; }
+  .hb-table th.num .hb-th { justify-content:flex-end; }       /* PATTERNS #3: header follows cell alignment */
+  .hb-table th .sort { all:unset; cursor:pointer; flex:1; }
+  .hb-table th.num .sort { flex:none; }
+  .hb-table th .sort::after { content:""; }
+  .hb-table th.asc  .sort::after { content:" ↑"; color:var(--accent); }
+  .hb-table th.desc .sort::after { content:" ↓"; color:var(--accent); }
+  .hb-table th .filt { all:unset; cursor:pointer; font-size:11px; color:var(--hair); padding:0 2px; line-height:1; }
+  .hb-table th .filt:hover { color:var(--mute); }
+  .hb-table th .filt.on { color:var(--accent); }
+  .hb-table th.dragging { opacity:.35; }
+  .hb-table th.drop-target { box-shadow: inset 2px 0 0 var(--accent); }
+  .hb-table td { font-size:13px; padding:11px 12px; color:var(--ink); border-bottom:1px solid var(--hair); }
+  .hb-table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; font-family:var(--mono, ui-monospace, monospace); }
+
+  /* shared filter popover */
+  .hb-pop { position:absolute; z-index:50; min-width:180px; background:var(--panel); border:1px solid var(--hair); border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,.14); padding:12px; display:none; font-family:var(--body, system-ui, sans-serif); }
+  .hb-pop.open { display:block; }
+  .hb-pop .opt { display:flex; align-items:center; gap:8px; font-size:12px; padding:3px 0; cursor:pointer; color:var(--ink); }
+  .hb-pop .opt input { accent-color:var(--accent); }
+  .hb-pop .head { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); margin-bottom:8px; font-family:var(--mono, monospace); display:flex; justify-content:space-between; }
+  .hb-pop .head a { color:var(--accent); cursor:pointer; text-decoration:none; }
+  .hb-pop input[type=text] { width:100%; box-sizing:border-box; border:1px solid var(--hair); border-radius:6px; padding:6px 8px; font-size:12px; }
+  .hb-readout { display:flex; justify-content:space-between; font-family:var(--mono, monospace); font-size:11px; color:var(--mute); margin-bottom:6px; }
+
+  /* dual range slider (also reusable as range-slider block) */
+  .hb-range { position:relative; height:28px; }
+  .hb-range .rail, .hb-range .fill { position:absolute; top:12px; height:4px; border-radius:2px; }
+  .hb-range .rail { left:0; right:0; background:var(--hair); }
+  .hb-range .fill { background:var(--accent); }
+  .hb-range input { -webkit-appearance:none; appearance:none; position:absolute; left:0; top:0; width:100%; height:28px; margin:0; background:transparent; pointer-events:none; }
+  .hb-range input::-webkit-slider-thumb { -webkit-appearance:none; pointer-events:auto; height:16px; width:16px; border-radius:50%; background:var(--panel); border:2px solid var(--accent); cursor:grab; }
+  .hb-range input::-moz-range-thumb { pointer-events:auto; height:16px; width:16px; border-radius:50%; background:var(--panel); border:2px solid var(--accent); cursor:grab; }
+  .hb-range input::-webkit-slider-runnable-track { background:transparent; border:none; }
+</style>
+
+<div class="hb-table-wrap" id="tablewrap">
+  <div class="hb-toolbar">
+    <label>Filter /</label>
+    <input class="hb-search search" placeholder="search all columns…" aria-label="Search all table columns" />
+  </div>
+  <table class="hb-table" id="hbtbl">
+    <thead><tr id="hbhead"></tr></thead>
+    <tbody class="list" id="hbbody"></tbody>
+  </table>
+</div>
+<div class="hb-pop" id="hbpop" role="dialog" aria-modal="false" aria-label="Column filter"></div>
+
+<script>
+(function () {
+  // ---- adapt these two ----
+  const COLUMNS = [
+    { key:'exp',    label:'Experiment', cls:'c-exp',    filter:'text' },
+    { key:'mod',    label:'Modality',   cls:'c-mod',    filter:'categorical' },
+    { key:'auprc',  label:'AUPRC',      cls:'c-auprc',  num:true, filter:'range' },
+    { key:'cidx',   label:'C-index',    cls:'c-cidx',   num:true, filter:'range' },
+    { key:'status', label:'Status',     cls:'c-status', filter:'categorical' },
+  ];
+  const DATA = [
+    { exp:'mni_resnet18_cn_d',    mod:'MRI',     auprc:0.812, cidx:0.741, status:'done' },
+    { exp:'hippo_dense121_pmci',  mod:'MRI',     auprc:0.498, cidx:0.612, status:'running' },
+    { exp:'cox_tabular_meta',     mod:'Tabular', auprc:0.873, cidx:0.851, status:'done' },
+    { exp:'pet_suvr_baseline',    mod:'PET',     auprc:0.667, cidx:0.704, status:'done' },
+    { exp:'image_cox_stacking',   mod:'Fusion',  auprc:0.844, cidx:0.829, status:'running' },
+    { exp:'mini_i2moe_v1',        mod:'Fusion',  auprc:0.521, cidx:0.598, status:'failed' },
+    { exp:'mni_slice_attn_cn_ad', mod:'MRI',     auprc:0.901, cidx:0.812, status:'done' },
+    { exp:'radiomics_catboost',   mod:'Tabular', auprc:0.733, cidx:0.690, status:'done' },
+  ];
+  // --------------------------
+
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+  const linkify = value => esc(value).replace(/\bhttps?:\/\/[^\s<]+/g, url => `<a href="${url}" rel="noopener noreferrer">${url}</a>`);
+  const fmt = (c, v) => c.num ? esc(Number(v).toFixed(3)) : linkify(v);
+  const raw = (c, row) => c.num ? Number(row[c.key]).toFixed(3) : String(row[c.key] ?? '');
+
+  document.getElementById('hbhead').innerHTML = COLUMNS.map(c => `
+    <th${c.num ? ' class="num"' : ''} data-cls="${esc(c.cls)}" draggable="true">
+      <span class="hb-th">
+        <button class="sort" data-sort="${esc(c.cls)}">${esc(c.label)}</button>
+        ${c.filter ? `<button class="filt" data-cls="${esc(c.cls)}" aria-label="Filter ${esc(c.label)}" aria-expanded="false">▾</button>` : ''}
+      </span>
+    </th>`).join('');
+
+  document.getElementById('hbbody').innerHTML = DATA.map(row => `<tr>${
+    COLUMNS.map(c => `<td${c.num ? ' class="num"' : ''}><span class="${esc(c.cls)}">${fmt(c, row[c.key])}</span></td>`).join('')
+  }</tr>`).join('');
+
+  const list = new List('tablewrap', { valueNames: COLUMNS.map(c => c.cls), listClass:'list', searchClass:'search' });
+
+  // ---- composable filter registry: AND across columns (PATTERNS #2) ----
+  const activeFilters = {};  // cls -> predicate(item)
+  const filterState = {};    // cls -> UI state, so reopening a filter shows the real active value
+  function apply() {
+    const preds = Object.values(activeFilters);
+    if (!preds.length) { list.filter(); return; }
+    list.filter(item => preds.every(p => p(item)));
+  }
+  function filterButton(cls) {
+    return document.querySelector(`.filt[data-cls="${CSS.escape(cls)}"]`);
+  }
+  function markFilter(cls, on) {
+    const btn = filterButton(cls);
+    if (!btn) return;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+
+  // sort arrows on <th>
+  list.on('sortComplete', () => {
+    document.querySelectorAll('#hbhead th').forEach(th => {
+      const btn = th.querySelector('.sort');
+      th.classList.toggle('asc', !!btn && btn.classList.contains('asc'));
+      th.classList.toggle('desc', !!btn && btn.classList.contains('desc'));
+    });
+  });
+
+  // ---- filter popover ----
+  const pop = document.getElementById('hbpop');
+  let popCls = null;
+  function uniqueValues(cls) { const col = COLUMNS.find(c => c.cls === cls); return [...new Set(DATA.map(r => raw(col, r)))]; }
+  function colRange(cls) { const k = COLUMNS.find(c => c.cls === cls).key; const xs = DATA.map(r => +r[k]); return [Math.min(...xs), Math.max(...xs)]; }
+  function closePop() {
+    if (popCls) filterButton(popCls)?.setAttribute('aria-expanded', 'false');
+    pop.classList.remove('open');
+    popCls = null;
+  }
+
+  function openCategorical(cls) {
+    const vals = uniqueValues(cls);
+    const selected = filterState[cls]?.type === 'categorical' ? new Set(filterState[cls].selected) : new Set(vals);
+    pop.innerHTML = `<div class="head"><span>Filter</span><a data-all role="button" tabindex="0">all</a></div>` +
+      vals.map(v => `<label class="opt"><input type="checkbox" value="${esc(v)}"${selected.has(v) ? ' checked' : ''}>${linkify(v)}</label>`).join('');
+    const sync = () => {
+      const checked = [...pop.querySelectorAll('input')].filter(i => i.checked).map(i => i.value);
+      if (checked.length === vals.length) { delete activeFilters[cls]; delete filterState[cls]; }
+      else { const set = new Set(checked); filterState[cls] = { type:'categorical', selected:checked }; activeFilters[cls] = item => set.has(item.values()[cls]); }
+      markFilter(cls, !!activeFilters[cls]); apply();
+    };
+    pop.querySelectorAll('input').forEach(i => i.addEventListener('change', sync));
+    pop.querySelector('[data-all]').addEventListener('click', () => { pop.querySelectorAll('input').forEach(i => i.checked = true); sync(); });
+  }
+
+  function openRange(cls) {
+    const [min, max] = colRange(cls);
+    const span = max - min;
+    const state = filterState[cls]?.type === 'range' ? filterState[cls] : { lo:min, hi:max };
+    const step = span ? span / 100 : 1;
+    pop.innerHTML = `<div class="head"><span>Range</span><a data-all>reset</a></div>
+      <div class="hb-readout"><span id="rlo"></span><span id="rhi"></span></div>
+      <div class="hb-range"><div class="rail"></div><div class="fill" id="rfill"></div>
+        <input type="range" id="lo" min="${min}" max="${max}" step="${step}" value="${state.lo}" aria-label="Minimum ${esc(cls)}"${span ? '' : ' disabled'}>
+        <input type="range" id="hi" min="${min}" max="${max}" step="${step}" value="${state.hi}" aria-label="Maximum ${esc(cls)}"${span ? '' : ' disabled'}>
+      </div>`;
+    const lo = pop.querySelector('#lo'), hi = pop.querySelector('#hi'), fill = pop.querySelector('#rfill');
+    const rlo = pop.querySelector('#rlo'), rhi = pop.querySelector('#rhi');
+    const sync = () => {
+      let a = +lo.value, b = +hi.value; if (a > b) { [a, b] = [b, a]; }
+      const pa = span ? (a - min) / span * 100 : 0, pb = span ? (b - min) / span * 100 : 100;
+      fill.style.left = pa + '%'; fill.style.width = (pb - pa) + '%';
+      rlo.textContent = a.toFixed(3); rhi.textContent = b.toFixed(3);
+      if (!span || (a <= min && b >= max)) { delete activeFilters[cls]; delete filterState[cls]; }
+      else { filterState[cls] = { type:'range', lo:a, hi:b }; activeFilters[cls] = item => { const v = parseFloat(item.values()[cls]); return v >= a && v <= b; }; }
+      markFilter(cls, !!activeFilters[cls]); apply();
+    };
+    lo.addEventListener('input', sync); hi.addEventListener('input', sync);
+    pop.querySelector('[data-all]').addEventListener('click', () => { lo.value = min; hi.value = max; sync(); });
+    sync();
+  }
+
+  function openText(cls) {
+    const term = filterState[cls]?.type === 'text' ? filterState[cls].term : '';
+    pop.innerHTML = `<div class="head"><span>Contains</span><a data-all role="button" tabindex="0">clear</a></div><input type="text" placeholder="text…" value="${esc(term)}" aria-label="Text filter">`;
+    const inp = pop.querySelector('input');
+    const sync = () => {
+      const t = inp.value.trim().toLowerCase();
+      if (!t) { delete activeFilters[cls]; delete filterState[cls]; }
+      else { filterState[cls] = { type:'text', term:inp.value }; activeFilters[cls] = item => item.values()[cls].toLowerCase().includes(t); }
+      markFilter(cls, !!activeFilters[cls]); apply();
+    };
+    inp.addEventListener('input', sync);
+    pop.querySelector('[data-all]').addEventListener('click', () => { inp.value = ''; sync(); });
+    inp.focus();
+  }
+
+  document.getElementById('hbhead').addEventListener('click', e => {
+    const btn = e.target.closest('.filt'); if (!btn) return;
+    e.stopPropagation();
+    const cls = btn.dataset.cls; const col = COLUMNS.find(c => c.cls === cls);
+    if (popCls === cls && pop.classList.contains('open')) { closePop(); return; }
+    closePop();
+    popCls = cls;
+    if (col.filter === 'categorical') openCategorical(cls);
+    else if (col.filter === 'range') openRange(cls);
+    else openText(cls);
+    const r = btn.getBoundingClientRect();
+    pop.style.left = (window.scrollX + r.left - 8) + 'px';
+    pop.style.top = (window.scrollY + r.bottom + 6) + 'px';
+    pop.classList.add('open');
+    btn.setAttribute('aria-expanded', 'true');
+  });
+  document.addEventListener('click', e => { if (!pop.contains(e.target) && !e.target.closest('.filt')) closePop(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+
+  // ---- hand-rolled column drag (PATTERNS #2: live index, reorders th + every td) ----
+  const table = document.getElementById('hbtbl');
+  let dragCol = null;
+  const idx = th => [...th.parentNode.children].indexOf(th);
+  function moveColumn(from, to) {
+    if (from === to || from == null) return;
+    [...table.querySelectorAll('tr')].forEach(tr => {
+      const cells = [...tr.children], node = cells[from];
+      tr.insertBefore(node, from < to ? cells[to].nextSibling : cells[to]);
+    });
+  }
+  document.querySelectorAll('#hbhead th').forEach(th => {
+    th.addEventListener('dragstart', () => { dragCol = idx(th); th.classList.add('dragging'); });
+    th.addEventListener('dragend',   () => th.classList.remove('dragging'));
+    th.addEventListener('dragover',  e => { e.preventDefault(); th.classList.add('drop-target'); });
+    th.addEventListener('dragleave', () => th.classList.remove('drop-target'));
+    th.addEventListener('drop', e => { e.preventDefault(); th.classList.remove('drop-target'); moveColumn(dragCol, idx(th)); dragCol = null; });
+  });
+})();
+</script>

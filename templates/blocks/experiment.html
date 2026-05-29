@@ -1,0 +1,91 @@
+<!--
+  BLOCK: experiment records (static, token-styled) — metrics table · confusion matrix · run timeline
+  Adapt the three data arrays. No CDN needed. Tokens come from page :root.
+  See PATTERNS.md #3 (tabular-nums), #4 (sparkline), #11 (unified tokens).
+-->
+<style>
+  .hb-exp { font-family:var(--body, system-ui, sans-serif); color:var(--ink); display:flex; flex-direction:column; gap:32px; }
+  .hb-exp h3 { font-family:var(--display, system-ui, sans-serif); font-size:14px; letter-spacing:.04em; margin:0 0 12px; }
+
+  /* metrics */
+  .hb-metrics { width:100%; border-collapse:collapse; }
+  .hb-metrics th { text-align:left; font-family:var(--mono, monospace); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); border-bottom:1px solid var(--hair); padding:8px 10px; }
+  .hb-metrics th.num, .hb-metrics td.num { text-align:right; }
+  .hb-metrics td { padding:12px 10px; border-bottom:1px solid var(--hair); font-size:13px; }
+  .hb-metrics .mnum { font-family:var(--mono, monospace); font-variant-numeric:tabular-nums; }
+  .hb-metrics .spark { display:block; height:2px; background:var(--hair); margin-top:5px; }
+  .hb-metrics .spark > i { display:block; height:2px; background:var(--accent); }
+
+  /* confusion matrix */
+  .hb-cm { display:inline-grid; gap:3px; font-family:var(--mono, monospace); }
+  .hb-cm .cell { display:flex; align-items:center; justify-content:center; width:74px; height:54px; border-radius:6px; font-size:15px; font-weight:700; }
+  .hb-cm .axis { color:var(--mute); font-size:10px; letter-spacing:.08em; text-transform:uppercase; display:flex; align-items:center; justify-content:center; }
+
+  /* timeline */
+  .hb-timeline { display:flex; flex-direction:column; gap:0; border-left:2px solid var(--hair); padding-left:18px; }
+  .hb-timeline .ev { position:relative; padding:0 0 18px; }
+  .hb-timeline .ev::before { content:""; position:absolute; left:-25px; top:3px; width:10px; height:10px; border-radius:50%; background:var(--accent); border:2px solid var(--panel); }
+  .hb-timeline .ev time { font-family:var(--mono, monospace); font-size:11px; color:var(--mute); }
+  .hb-timeline .ev p { margin:2px 0 0; font-size:13px; }
+</style>
+
+<div class="hb-exp">
+  <section>
+    <h3>Metrics</h3>
+    <table class="hb-metrics" id="hbmetrics"></table>
+  </section>
+  <section>
+    <h3>Confusion Matrix (test)</h3>
+    <div class="hb-cm" id="hbcm" style="grid-template-columns:auto auto auto;"></div>
+  </section>
+  <section>
+    <h3>Run timeline</h3>
+    <div class="hb-timeline" id="hbtimeline"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  // ---- adapt ----
+  const METRICS = [
+    { name:'AUPRC',   value:0.873, max:1 },
+    { name:'AUROC',   value:0.911, max:1 },
+    { name:'C-index', value:0.851, max:1 },
+    { name:'Recall',  value:0.742, max:1 },
+  ];
+  const CM = { labels:['CN','AD'], matrix:[[42, 6], [9, 38]] };   // rows=true, cols=pred
+  const TIMELINE = [
+    { t:'08:12', text:'Job submitted · mni_b2 · cox_tabular_meta' },
+    { t:'08:40', text:'Epoch 12 — best val/auprc 0.861 checkpointed' },
+    { t:'09:55', text:'Training complete · test C-index 0.851' },
+  ];
+  // ---------------
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+  const linkify = value => esc(value).replace(/\bhttps?:\/\/[^\s<]+/g, url => `<a href="${url}" rel="noopener noreferrer">${url}</a>`);
+  const pct = (value, max) => max ? Math.max(0, Math.min(100, value / max * 100)) : 0;
+
+  document.getElementById('hbmetrics').innerHTML =
+    `<thead><tr><th>Metric</th><th class="num">Value</th></tr></thead><tbody>` +
+    METRICS.map(m => `<tr><td>${linkify(m.name)}</td><td class="num"><span class="mnum">${esc(m.value.toFixed(3))}</span>
+      <span class="spark"><i style="width:${pct(m.value, m.max).toFixed(0)}%"></i></span></td></tr>`).join('') +
+    `</tbody>`;
+
+  const cm = document.getElementById('hbcm');
+  const flat = CM.matrix.flat(); const mx = Math.max(...flat, 1);
+  let html = `<div class="axis"></div>` + CM.labels.map(l => `<div class="axis">pred ${linkify(l)}</div>`).join('');
+  CM.matrix.forEach((row, i) => {
+    html += `<div class="axis">true ${linkify(CM.labels[i])}</div>`;
+    row.forEach((v, j) => {
+      const on = i === j;                                   // diagonal = correct
+      const a = v / mx;
+      const bg = on ? `color-mix(in srgb, var(--accent) ${Math.round(a*70)+15}%, var(--panel))`
+                    : `color-mix(in srgb, var(--mute) ${Math.round(a*40)+8}%, var(--panel))`;
+      html += `<div class="cell" style="background:${bg}; color:${on ? 'var(--panel)' : 'var(--ink)'}">${esc(v)}</div>`;
+    });
+  });
+  cm.innerHTML = html;
+
+  document.getElementById('hbtimeline').innerHTML =
+    TIMELINE.map(e => `<div class="ev"><time>${linkify(e.t)}</time><p>${linkify(e.text)}</p></div>`).join('');
+})();
+</script>

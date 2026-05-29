@@ -1,0 +1,103 @@
+<!--
+  BLOCK: flowchart (Vue 3 SVG, data-driven)
+  Features: reactive node/edge model · drag nodes · wires anchor to node borders · arrowheads ·
+            dynamic endpoint dots · adaptive bezier · many-to-one convergence · stacked-slice glyph.
+  How to adapt: replace `nodes` (id,label,x,y,kind[,variant]) and `edges` (from,to). kind ∈ image|table|fusion|step.
+  CRITICAL (PATTERNS #9): ALL svg lives in a component STRING template — never raw <svg> in the mounted #app HTML.
+  Tokens (--accent etc.) come from the page :root. CDN: <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+  See PATTERNS.md #8 (sizing) #10 (single source of truth) #11 (anchor) #12 (bezier) #13 (stack).
+-->
+<style>
+  .hb-flow { border:1px solid var(--hair); border-radius:8px; background:var(--panel);
+    background-image: radial-gradient(var(--hair) 1px, transparent 1px); background-size:22px 22px; min-height:0; }
+  .hb-flow svg { display:block; width:100%; height:100%; }            /* PATTERNS #8 */
+  .hb-flow .edge { fill:none; stroke:var(--accent); stroke-width:2; }
+  .hb-flow .node rect { fill:var(--panel); stroke:var(--ink); stroke-width:1.5; cursor:grab; transition:stroke .15s; filter:drop-shadow(2px 3px 0 color-mix(in srgb, var(--ink) 10%, transparent)); }
+  .hb-flow .node:hover rect { stroke:var(--accent); }
+  .hb-flow .node .label { fill:var(--ink); font-family:var(--display, system-ui, sans-serif); font-weight:600; font-size:15px; pointer-events:none; user-select:none; }
+  .hb-flow .node .idx { fill:var(--accent); font-family:var(--mono, monospace); font-size:10px; pointer-events:none; }
+  .hb-flow .port { fill:var(--accent); stroke:var(--panel); stroke-width:2; }
+</style>
+
+<div class="hb-flow" id="flowapp" style="height:520px;">
+  <flow-figure :nodes="nodes" :edges="edges" />
+</div>
+
+<script>
+(function () {
+  const { createApp } = Vue;
+  const NW = 158, NH = 64;
+
+  const FlowFigure = {
+    props: { nodes: Array, edges: Array },
+    data() { return { drag: null, NW, NH }; },
+    computed: {
+      W() { return Math.max(...this.nodes.map(n => n.x)) + NW + 60; },
+      H() { return Math.max(...this.nodes.map(n => n.y)) + NH + 60; },
+      wires() {                                  // PATTERNS #10: one source for path + dots
+        return this.edges.map(e => {
+          const s = this.byId(e.from), t = this.byId(e.to);
+          const a = this.anchor(s, this.cx(t), this.cy(t));
+          const b = this.anchor(t, this.cx(s), this.cy(s));
+          return { d: this.edgePath(a, b), a, b };
+        });
+      },
+    },
+    methods: {
+      byId(id) { return this.nodes.find(n => n.id === id); },
+      cx(n) { return n.x + NW / 2; }, cy(n) { return n.y + NH / 2; },
+      anchor(n, tx, ty) {                        // PATTERNS #11: ray-rect intersection
+        const cx = this.cx(n), cy = this.cy(n), dx = tx - cx, dy = ty - cy;
+        const s = Math.min(dx ? (NW / 2) / Math.abs(dx) : Infinity, dy ? (NH / 2) / Math.abs(dy) : Infinity);
+        return { x: cx + dx * s, y: cy + dy * s };
+      },
+      edgePath(a, b) {                           // PATTERNS #12: control points on dominant axis
+        const dx = b.x - a.x, dy = b.y - a.y;
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          const k = Math.max(30, Math.abs(dx) * 0.5) * (Math.sign(dx) || 1);
+          return `M ${a.x} ${a.y} C ${a.x + k} ${a.y} ${b.x - k} ${b.y} ${b.x} ${b.y}`;
+        }
+        const k = Math.max(30, Math.abs(dy) * 0.5) * (Math.sign(dy) || 1);
+        return `M ${a.x} ${a.y} C ${a.x} ${a.y + k} ${b.x} ${b.y - k} ${b.x} ${b.y}`;
+      },
+      slices(n) { return n.variant === 'stack' ? [2, 1, 0] : [0]; },   // PATTERNS #13
+      onDown(ev, n) { this.drag = { n, ox: ev.clientX - n.x, oy: ev.clientY - n.y }; },
+      onMove(ev) { if (this.drag) { this.drag.n.x = ev.clientX - this.drag.ox; this.drag.n.y = ev.clientY - this.drag.oy; } },
+      onUp() { this.drag = null; },
+    },
+    template: `
+      <svg :viewBox="'0 0 ' + W + ' ' + H" @mousemove="onMove" @mouseup="onUp" @mouseleave="onUp">
+        <defs>
+          <marker id="hbarrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)" />
+          </marker>
+        </defs>
+        <path v-for="(w,i) in wires" :key="'e'+i" :d="w.d" class="edge" marker-end="url(#hbarrow)" />
+        <g v-for="(n,i) in nodes" :key="n.id" class="node" :transform="'translate('+n.x+','+n.y+')'" @mousedown="onDown($event, n)">
+          <rect v-for="s in slices(n)" :key="s" :x="s*5" :y="-s*5" :width="NW" :height="NH" rx="6" />
+          <text class="idx" x="14" y="20">{{ String(i+1).padStart(2,'0') }}</text>
+          <text class="label" :x="NW/2" :y="NH/2+11" text-anchor="middle">{{ n.label }}</text>
+        </g>
+        <circle v-for="(w,i) in wires" :key="'pa'+i" class="port" :cx="w.a.x" :cy="w.a.y" r="4" />
+        <circle v-for="(w,i) in wires" :key="'pb'+i" class="port" :cx="w.b.x" :cy="w.b.y" r="4" />
+      </svg>`,
+  };
+
+  createApp({
+    components: { 'flow-figure': FlowFigure },
+    data() {
+      return {
+        // ---- adapt these ----
+        nodes: [
+          { id:'load',  label:'Load NPY',       x:48,  y:70,  kind:'image', variant:'stack' },
+          { id:'slice', label:'Slice Model',    x:330, y:70,  kind:'image' },
+          { id:'pool',  label:'Attention Pool', x:330, y:250, kind:'image' },
+          { id:'head',  label:'Cox Head',       x:612, y:250, kind:'fusion' },
+        ],
+        edges: [ { from:'load', to:'slice' }, { from:'slice', to:'pool' }, { from:'pool', to:'head' } ],
+        // ---------------------
+      };
+    },
+  }).mount('#flowapp');
+})();
+</script>

@@ -1,0 +1,49 @@
+<!--
+  BLOCK: dual range slider (standalone). Emits [lo, hi] via onChange.
+  Reused INSIDE table.html as the numeric column filter — same CSS/logic.
+  Tokens from page :root. No CDN. The overlaid-inputs + transparent-track pattern is the
+  standard robust dual-range hack (thumbs grabbable, track shared).
+-->
+<style>
+  .hb-rs { font-family:var(--body, system-ui, sans-serif); color:var(--ink); max-width:320px; }
+  .hb-rs .readout { display:flex; justify-content:space-between; font-family:var(--mono, monospace); font-size:12px; color:var(--mute); margin-bottom:6px; }
+  .hb-rs .range { position:relative; height:28px; }
+  .hb-rs .rail, .hb-rs .fill { position:absolute; top:12px; height:4px; border-radius:2px; }
+  .hb-rs .rail { left:0; right:0; background:var(--hair); }
+  .hb-rs .fill { background:var(--accent); }
+  .hb-rs input { -webkit-appearance:none; appearance:none; position:absolute; left:0; top:0; width:100%; height:28px; margin:0; background:transparent; pointer-events:none; }
+  .hb-rs input::-webkit-slider-thumb { -webkit-appearance:none; pointer-events:auto; height:16px; width:16px; border-radius:50%; background:var(--panel); border:2px solid var(--accent); cursor:grab; }
+  .hb-rs input::-moz-range-thumb { pointer-events:auto; height:16px; width:16px; border-radius:50%; background:var(--panel); border:2px solid var(--accent); cursor:grab; }
+  .hb-rs input::-webkit-slider-runnable-track { background:transparent; border:none; }
+</style>
+
+<div class="hb-rs" id="rsdemo">
+  <div class="readout"><span id="rs-lo"></span><span id="rs-hi"></span></div>
+  <div class="range"><div class="rail"></div><div class="fill" id="rs-fill"></div>
+    <input type="range" id="rs-min"><input type="range" id="rs-max"></div>
+</div>
+
+<script>
+(function () {
+  // makeRange(rootSelector, {min, max, step, onChange}) -> returns {get:()=>[lo,hi]}
+  function makeRange(sel, opt) {
+    const root = document.querySelector(sel);
+    const lo = root.querySelector('#rs-min'), hi = root.querySelector('#rs-max');
+    const fill = root.querySelector('#rs-fill'), rlo = root.querySelector('#rs-lo'), rhi = root.querySelector('#rs-hi');
+    const { min, max, step = (max - min) / 100, onChange } = opt;
+    const span = max - min;
+    [lo, hi].forEach(i => { i.min = min; i.max = max; i.step = span ? step : 1; i.disabled = !span; });
+    lo.value = min; hi.value = max;
+    function sync() {
+      let a = +lo.value, b = +hi.value; if (a > b) [a, b] = [b, a];
+      const pa = span ? (a - min) / span * 100 : 0, pb = span ? (b - min) / span * 100 : 100;
+      fill.style.left = pa + '%'; fill.style.width = (pb - pa) + '%';
+      rlo.textContent = a.toFixed(3); rhi.textContent = b.toFixed(3);
+      onChange && onChange([a, b]);
+    }
+    lo.addEventListener('input', sync); hi.addEventListener('input', sync); sync();
+    return { get: () => [Math.min(+lo.value, +hi.value), Math.max(+lo.value, +hi.value)] };
+  }
+  makeRange('#rsdemo', { min: 0, max: 1, onChange: r => console.log('range', r) });
+})();
+</script>
