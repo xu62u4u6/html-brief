@@ -8,6 +8,7 @@ required=(
   "$ROOT/README.md"
   "$ROOT/references/PATTERNS.md"
   "$ROOT/templates/blocks/table.html"
+  "$ROOT/templates/blocks/classification-diagnostics.html"
   "$ROOT/templates/blocks/flowchart.html"
   "$ROOT/templates/blocks/experiment.html"
   "$ROOT/templates/blocks/range-slider.html"

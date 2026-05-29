@@ -1,0 +1,179 @@
+<!--
+  BLOCK: binary classification diagnostics (no CDN)
+  Features: ROC curve · PR curve · confusion matrix at threshold · per-class metrics.
+  Adapt PREDICTIONS to rows shaped like { y_true:0|1, y_score:0.0-1.0, label0, label1 }.
+  Borrowed patterns from frontend/dashboard-shared-ui.js:
+    - compute confusion from predictions at a threshold
+    - seaborn-style blue heatmap cells
+    - inline summary metrics and per-class recall / precision
+  Tokens (--ground/--ink/--accent/--mute/--hair/--panel) come from page :root.
+-->
+<style>
+  .hb-diag { font-family:var(--body, system-ui, sans-serif); color:var(--ink); display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,.72fr); gap:28px; align-items:start; }
+  .hb-diag h3 { font-family:var(--display, system-ui, sans-serif); font-size:15px; margin:0 0 10px; }
+  .hb-diag .panel { min-width:0; }
+  .hb-diag .curve-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .hb-diag svg { display:block; width:100%; height:auto; overflow:visible; }
+  .hb-diag .axis { stroke:var(--hair); stroke-width:1; }
+  .hb-diag .grid { stroke:var(--hair); stroke-width:.75; opacity:.75; }
+  .hb-diag .curve { fill:none; stroke:var(--accent); stroke-width:2.4; }
+  .hb-diag .baseline { fill:none; stroke:var(--mute); stroke-dasharray:4 5; stroke-width:1.2; opacity:.65; }
+  .hb-diag .caption { font-family:var(--mono, monospace); font-size:11px; fill:var(--mute); }
+  .hb-diag .score { font-family:var(--mono, monospace); font-size:12px; font-weight:700; fill:var(--ink); }
+  .hb-diag .threshold { margin:4px 0 18px; }
+  .hb-diag .threshold label { display:flex; justify-content:space-between; gap:12px; font-family:var(--mono, monospace); font-size:11px; color:var(--mute); }
+  .hb-diag input[type=range] { width:100%; accent-color:var(--accent); }
+  .hb-cm-rich { width:100%; border-collapse:separate; border-spacing:4px; }
+  .hb-cm-rich th { padding:4px 6px; font-family:var(--mono, monospace); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); text-align:center; }
+  .hb-cm-rich .rowh { text-align:right; white-space:nowrap; }
+  .hb-cm-rich td { border-radius:6px; padding:14px 10px; text-align:center; }
+  .hb-cm-rich .v { display:block; font-family:var(--mono, monospace); font-size:24px; font-weight:800; line-height:1; }
+  .hb-cm-rich .p { display:block; margin-top:4px; font-size:11px; }
+  .hb-diag .summary { margin-top:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .hb-diag .summary div { border-top:1px solid var(--hair); padding-top:8px; }
+  .hb-diag .summary span { display:block; font-family:var(--mono, monospace); font-size:10px; color:var(--mute); text-transform:uppercase; letter-spacing:.08em; }
+  .hb-diag .summary b { display:block; margin-top:2px; font-family:var(--mono, monospace); font-size:14px; }
+  .hb-diag .perclass { margin-top:16px; width:100%; border-collapse:collapse; }
+  .hb-diag .perclass th, .hb-diag .perclass td { border-bottom:1px solid var(--hair); padding:8px 6px; font-size:12px; }
+  .hb-diag .perclass th { font-family:var(--mono, monospace); color:var(--mute); text-align:center; }
+  .hb-diag .perclass td:first-child { color:var(--mute); }
+  .hb-diag .perclass td:not(:first-child) { text-align:center; font-family:var(--mono, monospace); }
+  @media (max-width: 840px) { .hb-diag { grid-template-columns:1fr; } .hb-diag .curve-grid { grid-template-columns:1fr; } }
+</style>
+
+<div class="hb-diag" id="hbdiag">
+  <div class="panel">
+    <h3>Classification curves</h3>
+    <div class="curve-grid">
+      <div id="hbroc"></div>
+      <div id="hbpr"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Threshold diagnostics</h3>
+    <div class="threshold">
+      <label><span>threshold</span><b id="hbthr-label">0.500</b></label>
+      <input id="hbthr" type="range" min="0" max="1" step="0.01" value="0.5" aria-label="Classification threshold" />
+    </div>
+    <div id="hbcm-rich"></div>
+    <div class="summary" id="hbdiag-summary"></div>
+    <table class="perclass" id="hbdiag-perclass"></table>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ---- adapt ----
+  const PREDICTIONS = [
+    { y_true:0, y_score:0.08, label0:'CN', label1:'AD' },
+    { y_true:0, y_score:0.18, label0:'CN', label1:'AD' },
+    { y_true:0, y_score:0.22, label0:'CN', label1:'AD' },
+    { y_true:0, y_score:0.41, label0:'CN', label1:'AD' },
+    { y_true:1, y_score:0.38, label0:'CN', label1:'AD' },
+    { y_true:1, y_score:0.57, label0:'CN', label1:'AD' },
+    { y_true:1, y_score:0.76, label0:'CN', label1:'AD' },
+    { y_true:1, y_score:0.91, label0:'CN', label1:'AD' },
+  ];
+  // ---------------
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+  const fmt = value => Number.isFinite(value) ? value.toFixed(3) : '—';
+  const label0 = PREDICTIONS.find(p => p.y_true === 0)?.label0 || '0';
+  const label1 = PREDICTIONS.find(p => p.y_true === 1)?.label1 || '1';
+
+  const BLUES = [[247,251,255],[222,235,247],[198,219,239],[158,202,225],[107,174,214],[66,146,198],[33,113,181],[8,81,156],[8,48,107]];
+  function blue(t) {
+    const n = BLUES.length - 1, idx = Math.min(Math.max(t, 0) * n, n - 0.001);
+    const lo = Math.floor(idx), hi = Math.min(lo + 1, n), f = idx - lo;
+    return BLUES[lo].map((v, i) => Math.round(v + (BLUES[hi][i] - v) * f));
+  }
+
+  function confusion(threshold) {
+    let TN = 0, FP = 0, FN = 0, TP = 0, n0 = 0, n1 = 0;
+    PREDICTIONS.forEach(p => {
+      const y = Number(p.y_true), pred = Number(p.y_score) >= threshold ? 1 : 0;
+      if (y === 0) { n0++; pred === 0 ? TN++ : FP++; }
+      if (y === 1) { n1++; pred === 1 ? TP++ : FN++; }
+    });
+    return { matrix:[[TN, FP], [FN, TP]], totals:[n0, n1] };
+  }
+
+  function rates(threshold) {
+    const { matrix:[[TN, FP], [FN, TP]] } = confusion(threshold);
+    const total = TN + FP + FN + TP;
+    const tpr = TP + FN ? TP / (TP + FN) : 0;
+    const fpr = FP + TN ? FP / (FP + TN) : 0;
+    const precision = TP + FP ? TP / (TP + FP) : 1;
+    const recall = tpr;
+    return { TN, FP, FN, TP, total, tpr, fpr, precision, recall };
+  }
+
+  function auc(points, xKey, yKey) {
+    const sorted = [...points].sort((a, b) => a[xKey] - b[xKey]);
+    let area = 0;
+    for (let i = 1; i < sorted.length; i++) {
+      const dx = sorted[i][xKey] - sorted[i - 1][xKey];
+      area += dx * (sorted[i][yKey] + sorted[i - 1][yKey]) / 2;
+    }
+    return Math.max(0, Math.min(1, area));
+  }
+
+  function curvePoints() {
+    const thresholds = [1.001, ...[...new Set(PREDICTIONS.map(p => Number(p.y_score)))].sort((a, b) => b - a), -0.001];
+    const pts = thresholds.map(t => rates(t));
+    const roc = pts.map(p => ({ x:p.fpr, y:p.tpr }));
+    const pr = pts.map(p => ({ x:p.recall, y:p.precision }));
+    return { roc, pr };
+  }
+
+  function drawCurve(rootId, title, xLabel, yLabel, points, scoreLabel, baseline) {
+    const W = 260, H = 220, L = 34, R = 12, T = 18, B = 32;
+    const sx = x => L + x * (W - L - R);
+    const sy = y => T + (1 - y) * (H - T - B);
+    const path = points.map((p, i) => `${i ? 'L' : 'M'} ${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`).join(' ');
+    const base = baseline === 'diagonal' ? `M ${sx(0)} ${sy(0)} L ${sx(1)} ${sy(1)}` : `M ${sx(0)} ${sy(baseline)} L ${sx(1)} ${sy(baseline)}`;
+    document.getElementById(rootId).innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">
+      <text x="${L}" y="10" class="score">${esc(title)} · ${esc(scoreLabel)}</text>
+      ${[0, .25, .5, .75, 1].map(t => `<line class="grid" x1="${sx(t)}" y1="${T}" x2="${sx(t)}" y2="${H-B}"/><line class="grid" x1="${L}" y1="${sy(t)}" x2="${W-R}" y2="${sy(t)}"/>`).join('')}
+      <path class="baseline" d="${base}"/>
+      <path class="curve" d="${path}"/>
+      <line class="axis" x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}"/><line class="axis" x1="${L}" y1="${T}" x2="${L}" y2="${H-B}"/>
+      <text x="${(W+L-R)/2}" y="${H-8}" text-anchor="middle" class="caption">${esc(xLabel)}</text>
+      <text x="10" y="${(H+T-B)/2}" transform="rotate(-90 10 ${(H+T-B)/2})" text-anchor="middle" class="caption">${esc(yLabel)}</text>
+    </svg>`;
+  }
+
+  function drawThreshold(threshold) {
+    const { matrix:[[TN, FP], [FN, TP]], totals:[n0, n1] } = confusion(threshold);
+    const maxVal = Math.max(TN, FP, FN, TP, 1);
+    function cell(v, total) {
+      const pct = total ? (v / total * 100).toFixed(1) : '—';
+      const t = v / maxVal, [r, g, b] = blue(t), dark = t > 0.55;
+      return `<td style="background:rgb(${r},${g},${b});color:${dark ? '#fff' : 'var(--ink)'}"><span class="v">${esc(v)}</span><span class="p" style="color:${dark ? 'rgba(255,255,255,.72)' : 'var(--mute)'}">${pct}%</span></td>`;
+    }
+    document.getElementById('hbthr-label').textContent = threshold.toFixed(3);
+    document.getElementById('hbcm-rich').innerHTML = `<table class="hb-cm-rich">
+      <thead><tr><th></th><th>Pred ${esc(label0)}</th><th>Pred ${esc(label1)}</th><th>N</th></tr></thead>
+      <tbody>
+        <tr><th class="rowh">True ${esc(label0)}</th>${cell(TN, n0)}${cell(FP, n0)}<th>${esc(n0)}</th></tr>
+        <tr><th class="rowh">True ${esc(label1)}</th>${cell(FN, n1)}${cell(TP, n1)}<th>${esc(n1)}</th></tr>
+      </tbody>
+    </table>`;
+    const acc = TN + FP + FN + TP ? (TN + TP) / (TN + FP + FN + TP) : 0;
+    const r0 = TN + FP ? TN / (TN + FP) : 0, r1 = TP + FN ? TP / (TP + FN) : 0;
+    const p0 = TN + FN ? TN / (TN + FN) : 0, p1 = TP + FP ? TP / (TP + FP) : 0;
+    const f1 = p1 + r1 ? 2 * p1 * r1 / (p1 + r1) : 0;
+    document.getElementById('hbdiag-summary').innerHTML =
+      [['ACC', acc], ['bACC', (r0 + r1) / 2], ['F1', f1]].map(([k, v]) => `<div><span>${k}</span><b>${fmt(v)}</b></div>`).join('');
+    document.getElementById('hbdiag-perclass').innerHTML = `<thead><tr><th></th><th>${esc(label0)}</th><th>${esc(label1)}</th></tr></thead>
+      <tbody><tr><td>Recall</td><td>${fmt(r0)}</td><td>${fmt(r1)}</td></tr><tr><td>Precision</td><td>${fmt(p0)}</td><td>${fmt(p1)}</td></tr></tbody>`;
+  }
+
+  const { roc, pr } = curvePoints();
+  const prevalence = PREDICTIONS.filter(p => Number(p.y_true) === 1).length / Math.max(PREDICTIONS.length, 1);
+  drawCurve('hbroc', 'ROC', 'False positive rate', 'True positive rate', roc, `AUROC ${fmt(auc(roc, 'x', 'y'))}`, 'diagonal');
+  drawCurve('hbpr', 'Precision-Recall', 'Recall', 'Precision', pr, `AUPRC ${fmt(auc(pr, 'x', 'y'))}`, prevalence);
+  const slider = document.getElementById('hbthr');
+  slider.addEventListener('input', () => drawThreshold(Number(slider.value)));
+  drawThreshold(Number(slider.value));
+})();
+</script>

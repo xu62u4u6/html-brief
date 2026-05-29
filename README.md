@@ -25,6 +25,7 @@ It ships as a recipe plus reusable templates. The agent reads only the needed bl
 - `table.html`: List.js search, sort, header filters, and column drag.
 - `flowchart.html`: Vue SVG flowchart with draggable nodes and anchored connectors.
 - `experiment.html`: metrics, confusion matrix, and run timeline.
+- `classification-diagnostics.html`: ROC curve, PR curve, threshold confusion matrix, and per-class metrics from binary predictions.
 - `range-slider.html`: standalone dual-thumb range slider.
 - `filter-column.html` and `column-drag.html`: focused recipes for composing table behavior.
 

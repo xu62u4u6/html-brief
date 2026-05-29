@@ -1,7 +1,7 @@
 ---
 name: html-brief
-version: "0.2.1"
-description: "Turn data, concepts, or experiment records into a single self-contained INTERACTIVE HTML page — tables (search / sort / Google-Sheets column filters / column drag), Vue SVG flowcharts, experiment-record blocks (metrics, confusion matrix, timeline), and dual range sliders. Single file, pinned CDNs (List.js + Vue 3), built-in MOOD palette, optional impeccable styling. Use when the user wants an interactive report/dashboard/diagram from data — not just static prose."
+version: "0.3.0"
+description: "Turn data, concepts, or experiment records into a single self-contained INTERACTIVE HTML page — tables (search / sort / Google-Sheets column filters / column drag), Vue SVG flowcharts, experiment-record blocks, classification diagnostics (ROC / PR / confusion matrix), and range sliders. Single file, pinned CDNs (List.js + Vue 3), built-in MOOD palette, optional impeccable styling. Use when the user wants an interactive report/dashboard/diagram from data — not just static prose."
 argument-hint: 'html-brief <file-path|url> [--impeccable] [--no-open]   (or paste content)'
 user-invocable: true
 allowed-tools: Bash, Read, Write, WebFetch, Skill
@@ -10,7 +10,7 @@ license: MIT
 
 # /html-brief
 
-You turn **data, concepts, or experiment records** into ONE self-contained **interactive** HTML file: sortable/searchable/filterable tables, Vue flowcharts, experiment blocks, range sliders.
+You turn **data, concepts, or experiment records** into ONE self-contained **interactive** HTML file: sortable/searchable/filterable tables, Vue flowcharts, experiment blocks, ROC / PR diagnostics, confusion matrices, range sliders.
 
 This skill is a **recipe + a kit of pre-built blocks**, not a parser binary. You (Claude) read the block(s) you need from `templates/blocks/`, fill them with the user's data, and assemble one file. **Read `references/PATTERNS.md` before writing any code** — it encodes the bugs already solved and the anti-patterns to avoid.
 
@@ -18,8 +18,9 @@ This skill is a **recipe + a kit of pre-built blocks**, not a parser binary. You
 
 - **One HTML file out.** No separate CSS/JS/image files.
 - **Pinned CDNs only** for libraries (List.js `2.3.1`, Vue `3.5.13` global). No `npm install`. Output needs network to load CDNs — say so in the reply.
-- **Unify tokens, vary components.** Every block shares ONE `:root` token set so table + flowchart look like one product (PATTERNS #14).
-- **Never ship generic AI slop.** No Inter/Roboto/system default display fonts, no purple-on-white, no zebra tables, no third-party data-grids that fight theming (PATTERNS #15).
+- **Unify tokens, vary components.** Every block shares ONE `:root` token set so table + flowchart look like one product (PATTERNS #17).
+- **Never ship generic AI slop.** No Inter/Roboto/system default display fonts, no purple-on-white, no zebra tables, no third-party data-grids that fight theming (PATTERNS #18).
+- **Hard rules (PATTERNS H1–H4) override everything — including the example markup in template blocks:** (H1) no emoji — draw inline `<svg>` glyphs instead; (H2) no gradients of any kind; (H3) no Claude/AI palette (purple→blue, cyan-on-dark, neon); (H4) no side-stripe accents (`border-left/right` >1px OR `box-shadow:inset` substitute) on cards/callouts/win-rows.
 - **Progressive disclosure.** Read only the block(s) the data needs; don't inline blocks you won't use.
 - **Escape all user data before `innerHTML`.** Template blocks include example data for readability; generated reports must escape labels, cell values, timeline text, URLs, and attributes.
 
@@ -44,6 +45,7 @@ Then set:
 | tabular / array-of-objects / CSV | interactive **table** | `templates/blocks/table.html` |
 | graph / pipeline / steps / "A → B" / architecture | **flowchart** (Vue) | `templates/blocks/flowchart.html` |
 | metrics, confusion matrix, run logs | **experiment** blocks | `templates/blocks/experiment.html` |
+| binary predictions / `y_true` + score / ROC / PR / threshold analysis | **classification diagnostics** | `templates/blocks/classification-diagnostics.html` |
 | any numeric range control | **range slider** | `templates/blocks/range-slider.html` |
 
 State out loud which blocks you chose and why. Most reports use 1–2 blocks; don't force all of them.
@@ -90,9 +92,19 @@ ONLY if the user passes `--impeccable` or explicitly asks to "make it beautiful 
    - flowchart → `<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>`
 2. ONE `:root { … }` token block (mood palette). All block CSS references these vars.
 3. Inline each chosen block's markup + CSS + JS, fed with the user's data.
-4. **Apply `references/PATTERNS.md`** — especially: SVG sizing (#8), Vue-SVG-in-component-string-template (#9), numeric header alignment (#3), filter/sort/drag orthogonality (#2).
+4. **Apply `references/PATTERNS.md`** — especially: SVG sizing (#11), Vue-SVG-in-component-string-template (#12), numeric header alignment (#3), filter/sort/drag orthogonality (#2).
 5. For table filters, preserve active UI state when reopening the popover, and handle constant numeric columns without `NaN%` widths.
 6. Linkify every `https?://…` after escaping text; never emit a bare URL. Use `rel="noopener noreferrer"` and open external links in a new tab only when appropriate.
+
+### Classification diagnostics
+
+If the input contains per-case binary predictions (`y_true`, `y_score` / `y_prob` / probability column), prefer `templates/blocks/classification-diagnostics.html` over a static confusion matrix. It computes:
+- ROC curve + AUROC
+- Precision-recall curve + AUPRC
+- Threshold-controlled confusion matrix
+- ACC, balanced ACC, F1, per-class recall and precision
+
+If only aggregate confusion values are available, use `templates/blocks/experiment.html` instead.
 
 ## Step 7 — Save + open
 

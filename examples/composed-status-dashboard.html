@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multimodal Survival Study — Status (composed from html-brief bricks)</title>
+
+<!-- mood: alpine (science) · display Fraunces · body Newsreader · mono JetBrains -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<!-- pinned CDNs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/list.js/2.3.1/list.min.js"></script>
+<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+
+<style>
+  /* ── ONE token set — every brick (built-in + custom) references these (PATTERNS #14) ── */
+  :root{
+    --ground:#F8FAFC; --ink:#0B1220; --accent:#0F4C5C; --mute:#5A6B73; --hair:#DCE3E8; --panel:#FFFFFF;
+    --warn:#B5651D;
+    --display:"Fraunces", Georgia, serif;
+    --body:"Newsreader", Georgia, serif;
+    --mono:"JetBrains Mono", ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--ground); color:var(--ink); font-family:var(--body); font-size:17px; line-height:1.55; -webkit-font-smoothing:antialiased;}
+  body::before{content:""; position:fixed; inset:0; z-index:9999; pointer-events:none; opacity:.04;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+  .wrap{max-width:1000px; margin:0 auto; padding:60px 28px 110px;}
+  a{color:var(--accent);}
+
+  /* masthead */
+  .eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--accent); display:flex; gap:10px; align-items:center;}
+  .eyebrow::before{content:""; width:26px; height:1px; background:var(--accent);}
+  h1{font-family:var(--display); font-weight:700; font-size:clamp(36px,6vw,62px); line-height:1; letter-spacing:-.02em; margin:14px 0 12px;}
+  h1 em{font-style:italic; font-weight:500; color:var(--accent);}
+  .deck{font-size:18px; color:var(--mute); max-width:64ch; margin:0;}
+  .deck b{color:var(--ink); font-weight:500;}
+  .updated{font-family:var(--mono); font-size:11px; color:var(--mute); margin-top:10px;}
+
+  /* ── CUSTOM BRICK: tabs (editorial underline, not chunky buttons) ── */
+  .tabs{display:flex; gap:2px; border-bottom:1px solid var(--hair); margin:38px 0 0; flex-wrap:wrap;}
+  .tab{all:unset; cursor:pointer; font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--mute); padding:13px 18px; position:relative;}
+  .tab:hover{color:var(--ink);}
+  .tab[aria-selected="true"]{color:var(--ink);}
+  .tab[aria-selected="true"]::after{content:""; position:absolute; left:18px; right:18px; bottom:-1px; height:2px; background:var(--accent);}
+  .tab:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px;}
+  .panel[hidden]{display:none;}
+  .panel{padding-top:36px;}
+
+  h2.sec{font-family:var(--display); font-weight:700; font-size:24px; margin:0 0 4px;}
+  .sub{color:var(--mute); font-size:14px; margin:0 0 22px;}
+  .stack > * + *{margin-top:48px;}
+
+  /* ── CUSTOM BRICK: status tag (dot + small-caps mono, NOT a filled pill) ── */
+  .tag{font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; display:inline-flex; align-items:center; gap:6px; color:var(--mute);}
+  .tag::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--accent);}
+  .tag.warn{color:var(--warn);} .tag.warn::before{background:var(--warn);}
+  .tag.dim::before{background:var(--mute);}
+
+  /* ── CUSTOM BRICK: KPI cards (hairline-split, big display number + sparkline) ── */
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--hair); border-radius:12px; overflow:hidden; background:var(--panel);}
+  @media (max-width:760px){ .kpis{grid-template-columns:repeat(2,1fr);} }
+  .kpi{padding:20px 22px; border-right:1px solid var(--hair); border-bottom:1px solid var(--hair);}
+  .kpi .k-label{font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--mute);}
+  .kpi .k-val{font-family:var(--display); font-weight:700; font-size:38px; line-height:1.05; letter-spacing:-.02em; margin:8px 0 4px; font-variant-numeric:tabular-nums;}
+  .kpi .k-val small{font-size:16px; color:var(--mute); font-weight:500;}
+  .kpi .k-note{font-size:13px; color:var(--mute);}
+  .kpi .k-note .up{color:var(--accent); font-family:var(--mono); font-size:12px;}
+  .kpi .k-note .dn{color:var(--warn); font-family:var(--mono); font-size:12px;}
+  .kpi .spark{display:block; height:3px; background:var(--hair); border-radius:2px; margin-top:12px;}
+  .kpi .spark > i{display:block; height:3px; background:var(--accent); border-radius:2px;}
+
+  /* note row under KPIs */
+  .legend-row{display:flex; gap:22px; flex-wrap:wrap; margin-top:16px;}
+
+  /* ───────── BLOCK: table ───────── */
+  .hb-table-wrap{font-family:var(--body); color:var(--ink);}
+  .hb-toolbar{display:flex; align-items:baseline; gap:14px; border-bottom:2px solid var(--ink); padding-bottom:8px; margin-bottom:4px;}
+  .hb-toolbar label{font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent); white-space:nowrap;}
+  .hb-search{flex:1; border:none; background:transparent; outline:none; color:var(--ink); font-size:18px; font-family:var(--display);}
+  .hb-search::placeholder{color:var(--hair); font-style:italic;}
+  .hb-table{width:100%; border-collapse:collapse;}
+  .hb-table th{font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); border-bottom:1px solid var(--hair); white-space:nowrap; padding:0; cursor:grab; user-select:none;}
+  .hb-table th .hb-th{display:flex; align-items:center; gap:4px; padding:9px 12px;}
+  .hb-table th.num .hb-th{justify-content:flex-end;}
+  .hb-table th .sort{all:unset; cursor:pointer; flex:1;}
+  .hb-table th.num .sort{flex:none;}
+  .hb-table th.asc .sort::after{content:" ↑"; color:var(--accent);}
+  .hb-table th.desc .sort::after{content:" ↓"; color:var(--accent);}
+  .hb-table th .filt{all:unset; cursor:pointer; font-size:11px; color:var(--hair); padding:0 2px; line-height:1;}
+  .hb-table th .filt:hover{color:var(--mute);}
+  .hb-table th .filt.on{color:var(--accent);}
+  .hb-table th.dragging{opacity:.35;}
+  .hb-table th.drop-target{box-shadow:inset 2px 0 0 var(--accent);}
+  .hb-table td{font-size:14px; padding:11px 12px; color:var(--ink); border-bottom:1px solid var(--hair);}
+  .hb-table tbody tr:hover td{background:color-mix(in srgb, var(--accent) 7%, transparent);}
+  td.num{text-align:right; font-variant-numeric:tabular-nums; font-family:var(--mono);}
+  .hb-pop{position:absolute; z-index:50; min-width:180px; background:var(--panel); border:1px solid var(--hair); border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,.14); padding:12px; display:none; font-family:var(--body);}
+  .hb-pop.open{display:block;}
+  .hb-pop .opt{display:flex; align-items:center; gap:8px; font-size:13px; padding:3px 0; cursor:pointer; color:var(--ink);}
+  .hb-pop .opt input{accent-color:var(--accent);}
+  .hb-pop .head{font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); margin-bottom:8px; font-family:var(--mono); display:flex; justify-content:space-between;}
+  .hb-pop .head a{color:var(--accent); cursor:pointer; text-decoration:none;}
+  .hb-pop input[type=text]{width:100%; box-sizing:border-box; border:1px solid var(--hair); border-radius:6px; padding:6px 8px; font-size:13px;}
+  .hb-readout{display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; color:var(--mute); margin-bottom:6px;}
+  .hb-range{position:relative; height:28px;}
+  .hb-range .rail, .hb-range .fill{position:absolute; top:12px; height:4px; border-radius:2px;}
+  .hb-range .rail{left:0; right:0; background:var(--hair);}
+  .hb-range .fill{background:var(--accent);}
+  .hb-range input{-webkit-appearance:none; appearance:none; position:absolute; left:0; top:0; width:100%; height:28px; margin:0; background:transparent; pointer-events:none;}
+  .hb-range input::-webkit-slider-thumb{-webkit-appearance:none; pointer-events:auto; height:16px; width:16px; border-radius:50%; background:var(--panel); border:2px solid var(--accent); cursor:grab;}
+  .hb-range input::-moz-range-thumb{pointer-events:auto; height:16px; width:16px; border-radius:50%; background:var(--panel); border:2px solid var(--accent); cursor:grab;}
+  .hb-range input::-webkit-slider-runnable-track{background:transparent; border:none;}
+
+  /* ───────── BLOCK: flowchart ───────── */
+  .hb-flow{border:1px solid var(--hair); border-radius:8px; background:var(--panel);
+    background-image:radial-gradient(var(--hair) 1px, transparent 1px); background-size:22px 22px; min-height:0;}
+  .hb-flow svg{display:block; width:100%; height:100%;}
+  .hb-flow .edge{fill:none; stroke:var(--accent); stroke-width:2;}
+  .hb-flow .node rect{fill:var(--panel); stroke:var(--ink); stroke-width:1.5; cursor:grab; transition:stroke .15s; filter:drop-shadow(2px 3px 0 color-mix(in srgb, var(--ink) 10%, transparent));}
+  .hb-flow .node:hover rect{stroke:var(--accent);}
+  .hb-flow .node .label{fill:var(--ink); font-family:var(--display); font-weight:600; font-size:15px; pointer-events:none; user-select:none;}
+  .hb-flow .node .idx{fill:var(--accent); font-family:var(--mono); font-size:10px; pointer-events:none;}
+  .hb-flow .port{fill:var(--accent); stroke:var(--panel); stroke-width:2;}
+
+  /* ───────── BLOCK: experiment ───────── */
+  .hb-exp{font-family:var(--body); color:var(--ink); display:grid; grid-template-columns:1fr 1fr; gap:36px 48px; align-items:start;}
+  @media (max-width:760px){ .hb-exp{grid-template-columns:1fr;} }
+  .hb-exp h3{font-family:var(--display); font-size:15px; letter-spacing:.02em; margin:0 0 12px;}
+  .hb-metrics{width:100%; border-collapse:collapse;}
+  .hb-metrics th{text-align:left; font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); border-bottom:1px solid var(--hair); padding:8px 10px;}
+  .hb-metrics th.num, .hb-metrics td.num{text-align:right;}
+  .hb-metrics td{padding:12px 10px; border-bottom:1px solid var(--hair); font-size:14px;}
+  .hb-metrics .mnum{font-family:var(--mono); font-variant-numeric:tabular-nums;}
+  .hb-metrics .spark{display:block; height:2px; background:var(--hair); margin-top:5px;}
+  .hb-metrics .spark > i{display:block; height:2px; background:var(--accent);}
+  .hb-cm{display:inline-grid; gap:3px; font-family:var(--mono); grid-template-columns:auto auto auto;}
+  .hb-cm .cell{display:flex; align-items:center; justify-content:center; width:78px; height:56px; border-radius:6px; font-size:16px; font-weight:700;}
+  .hb-cm .axis{color:var(--mute); font-size:10px; letter-spacing:.08em; text-transform:uppercase; display:flex; align-items:center; justify-content:center;}
+  .hb-timeline{display:flex; flex-direction:column; gap:0; border-left:2px solid var(--hair); padding-left:18px;}
+  .hb-timeline .ev{position:relative; padding:0 0 18px;}
+  .hb-timeline .ev::before{content:""; position:absolute; left:-25px; top:6px; width:10px; height:10px; border-radius:50%; background:var(--accent); border:2px solid var(--panel);}
+  .hb-timeline .ev time{font-family:var(--mono); font-size:11px; color:var(--mute);}
+  .hb-timeline .ev p{margin:2px 0 0; font-size:14px;}
+
+  footer{margin-top:90px; padding-top:22px; border-top:2px solid var(--ink); font-family:var(--mono); font-size:12px; color:var(--mute); display:flex; flex-wrap:wrap; gap:6px 18px; justify-content:space-between;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Mood · alpine · composed from html-brief bricks</div>
+    <h1>Multimodal Survival<br><em>Study</em> — Status</h1>
+    <p class="deck">同一頁把三個內建 block(<b>table · flowchart · experiment</b>)和兩個自製 brick(<b>tabs · KPI cards</b>)拼成一份儀表板。所有元件共用同一套 <b>:root</b> token,所以看起來像一個產品而不是拼貼。資料為通用虛構範例。</p>
+    <div class="updated">Last updated: 2026-05-29 · fictional demo data</div>
+  </header>
+
+  <!-- CUSTOM BRICK: tabs -->
+  <nav class="tabs" role="tablist" aria-label="Status views">
+    <button class="tab" role="tab" id="t-overview" aria-controls="p-overview" aria-selected="true">Overview / 總覽</button>
+    <button class="tab" role="tab" id="t-results"  aria-controls="p-results"  aria-selected="false">Results / 結果</button>
+    <button class="tab" role="tab" id="t-timeline" aria-controls="p-timeline" aria-selected="false">Timeline / 時間軸</button>
+  </nav>
+
+  <!-- ══ TAB 1: Overview = KPI cards + flowchart ══ -->
+  <section class="panel" id="p-overview" role="tabpanel" aria-labelledby="t-overview">
+    <div class="stack">
+      <div>
+        <h2 class="sec">Headline numbers</h2>
+        <p class="sub">最新一次 anchored run 的關鍵指標。</p>
+        <div class="kpis">
+          <div class="kpi">
+            <div class="k-label">Test C-index</div>
+            <div class="k-val">0.786</div>
+            <div class="k-note"><span class="up">▲ +0.021</span> vs 上一版</div>
+            <span class="spark"><i style="width:79%"></i></span>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Best AUPRC</div>
+            <div class="k-val">0.873</div>
+            <div class="k-note"><span class="up">▲ +0.009</span> fusion head</div>
+            <span class="spark"><i style="width:87%"></i></span>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Cohort</div>
+            <div class="k-val">1204 <small>subj</small></div>
+            <div class="k-note">subject-level split</div>
+            <span class="spark"><i style="width:62%"></i></span>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Open risks</div>
+            <div class="k-val">2</div>
+            <div class="k-note"><span class="dn">▼</span> batch-wise Cox 待查</div>
+            <span class="spark"><i style="width:20%"></i></span>
+          </div>
+        </div>
+        <div class="legend-row">
+          <span class="tag">Anchored Cox · recommended</span>
+          <span class="tag warn">Batch-wise Cox · watch</span>
+          <span class="tag dim">Legacy run · deprecated</span>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="sec">Pipeline</h2>
+        <p class="sub">影像與表格特徵的處理流程(可拖曳節點)。</p>
+        <div class="hb-flow" id="flowapp" style="height:420px;">
+          <flow-figure :nodes="nodes" :edges="edges" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ TAB 2: Results = table + experiment ══ -->
+  <section class="panel" id="p-results" role="tabpanel" aria-labelledby="t-results" hidden>
+    <div class="stack">
+      <div>
+        <h2 class="sec">Experiment runs</h2>
+        <p class="sub">每欄標題 ▾ 可篩選;點欄名排序;可拖曳重排欄位。</p>
+        <div class="hb-table-wrap" id="tablewrap">
+          <div class="hb-toolbar">
+            <label>Filter /</label>
+            <input class="hb-search search" placeholder="搜尋 run…" aria-label="Search runs" />
+          </div>
+          <table class="hb-table" id="hbtbl">
+            <thead><tr id="hbhead"></tr></thead>
+            <tbody class="list" id="hbbody"></tbody>
+          </table>
+        </div>
+        <div class="hb-pop" id="hbpop" role="dialog" aria-modal="false" aria-label="Column filter"></div>
+      </div>
+
+      <div>
+        <h2 class="sec">Best run · diagnostics</h2>
+        <p class="sub">指標表與測試集混淆矩陣。</p>
+        <div class="hb-exp">
+          <section>
+            <h3>Metrics</h3>
+            <table class="hb-metrics" id="hbmetrics"></table>
+          </section>
+          <section>
+            <h3>Confusion Matrix (test)</h3>
+            <div class="hb-cm" id="hbcm"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ TAB 3: Timeline ══ -->
+  <section class="panel" id="p-timeline" role="tabpanel" aria-labelledby="t-timeline" hidden>
+    <h2 class="sec">Run timeline</h2>
+    <p class="sub">最近一次 anchored run 的事件紀錄。</p>
+    <div class="hb-timeline" id="hbtimeline"></div>
+  </section>
+
+  <footer>
+    <span>composed of: tabs · kpi-cards · table · flowchart · experiment</span>
+    <span>one :root token set · mood alpine</span>
+    <span>needs network: List.js 2.3.1 · Vue 3.5.13</span>
+  </footer>
+</div>
+
+<!-- ═════════ CUSTOM BRICK: tabs (vanilla, accessible) ═════════ -->
+<script>
+(function () {
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  function select(tab) {
+    tabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus(); select(next);
+    });
+  });
+})();
+</script>
+
+<!-- ═════════ BLOCK: table ═════════ -->
+<script>
+(function () {
+  const COLUMNS = [
+    { key:'run',    label:'Run',      cls:'c-run',    filter:'text' },
+    { key:'mod',    label:'Modality', cls:'c-mod',    filter:'categorical' },
+    { key:'auprc',  label:'AUPRC',    cls:'c-auprc',  num:true, filter:'range' },
+    { key:'cidx',   label:'C-index',  cls:'c-cidx',   num:true, filter:'range' },
+    { key:'status', label:'Status',   cls:'c-status', filter:'categorical' },
+  ];
+  const DATA = [
+    { run:'anchored_cox_v3',    mod:'Fusion',  auprc:0.873, cidx:0.786, status:'done' },
+    { run:'image_only_resnet',  mod:'MRI',     auprc:0.812, cidx:0.741, status:'done' },
+    { run:'tabular_catboost',   mod:'Tabular', auprc:0.793, cidx:0.762, status:'done' },
+    { run:'late_fusion_v2',     mod:'Fusion',  auprc:0.851, cidx:0.774, status:'done' },
+    { run:'pet_suvr_baseline',  mod:'PET',     auprc:0.667, cidx:0.704, status:'done' },
+    { run:'batchwise_cox',      mod:'Fusion',  auprc:0.844, cidx:0.758, status:'running' },
+    { run:'slice_attn_v1',      mod:'MRI',     auprc:0.738, cidx:0.712, status:'done' },
+    { run:'legacy_cox_v1',      mod:'Fusion',  auprc:0.621, cidx:0.689, status:'failed' },
+  ];
+
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+  const linkify = v => esc(v).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" rel="noopener noreferrer">${u}</a>`);
+  const fmt = (c, v) => c.num ? esc(Number(v).toFixed(3)) : linkify(v);
+  const raw = (c, row) => c.num ? Number(row[c.key]).toFixed(3) : String(row[c.key] ?? '');
+
+  document.getElementById('hbhead').innerHTML = COLUMNS.map(c => `
+    <th${c.num ? ' class="num"' : ''} data-cls="${esc(c.cls)}" draggable="true">
+      <span class="hb-th">
+        <button class="sort" data-sort="${esc(c.cls)}">${esc(c.label)}</button>
+        ${c.filter ? `<button class="filt" data-cls="${esc(c.cls)}" aria-label="Filter ${esc(c.label)}" aria-expanded="false">▾</button>` : ''}
+      </span>
+    </th>`).join('');
+  document.getElementById('hbbody').innerHTML = DATA.map(row => `<tr>${
+    COLUMNS.map(c => `<td${c.num ? ' class="num"' : ''}><span class="${esc(c.cls)}">${fmt(c, row[c.key])}</span></td>`).join('')
+  }</tr>`).join('');
+
+  const list = new List('tablewrap', { valueNames: COLUMNS.map(c => c.cls), listClass:'list', searchClass:'search' });
+  const activeFilters = {}, filterState = {};
+  function apply(){ const p = Object.values(activeFilters); if(!p.length){list.filter();return;} list.filter(it => p.every(f => f(it))); }
+  function filterButton(cls){ return document.querySelector(`.filt[data-cls="${CSS.escape(cls)}"]`); }
+  function markFilter(cls,on){ const b = filterButton(cls); if(!b)return; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); }
+
+  list.on('sortComplete', () => {
+    document.querySelectorAll('#hbhead th').forEach(th => {
+      const b = th.querySelector('.sort');
+      th.classList.toggle('asc', !!b && b.classList.contains('asc'));
+      th.classList.toggle('desc', !!b && b.classList.contains('desc'));
+    });
+  });
+
+  const pop = document.getElementById('hbpop');
+  let popCls = null;
+  function uniqueValues(cls){ const c = COLUMNS.find(x=>x.cls===cls); return [...new Set(DATA.map(r=>raw(c,r)))]; }
+  function colRange(cls){ const k = COLUMNS.find(x=>x.cls===cls).key; const xs = DATA.map(r=>+r[k]); return [Math.min(...xs),Math.max(...xs)]; }
+  function closePop(){ if(popCls) filterButton(popCls)?.setAttribute('aria-expanded','false'); pop.classList.remove('open'); popCls=null; }
+
+  function openCategorical(cls){
+    const vals = uniqueValues(cls);
+    const selected = filterState[cls]?.type==='categorical' ? new Set(filterState[cls].selected) : new Set(vals);
+    pop.innerHTML = `<div class="head"><span>Filter</span><a data-all role="button" tabindex="0">all</a></div>` +
+      vals.map(v => `<label class="opt"><input type="checkbox" value="${esc(v)}"${selected.has(v)?' checked':''}>${linkify(v)}</label>`).join('');
+    const sync = () => {
+      const checked = [...pop.querySelectorAll('input')].filter(i=>i.checked).map(i=>i.value);
+      if(checked.length===vals.length){ delete activeFilters[cls]; delete filterState[cls]; }
+      else { const set = new Set(checked); filterState[cls]={type:'categorical',selected:checked}; activeFilters[cls]=it=>set.has(it.values()[cls]); }
+      markFilter(cls,!!activeFilters[cls]); apply();
+    };
+    pop.querySelectorAll('input').forEach(i=>i.addEventListener('change',sync));
+    pop.querySelector('[data-all]').addEventListener('click',()=>{pop.querySelectorAll('input').forEach(i=>i.checked=true);sync();});
+  }
+  function openRange(cls){
+    const [min,max] = colRange(cls); const span = max-min;
+    const state = filterState[cls]?.type==='range' ? filterState[cls] : {lo:min,hi:max};
+    const step = span ? span/100 : 1;
+    pop.innerHTML = `<div class="head"><span>Range</span><a data-all>reset</a></div>
+      <div class="hb-readout"><span id="rlo"></span><span id="rhi"></span></div>
+      <div class="hb-range"><div class="rail"></div><div class="fill" id="rfill"></div>
+        <input type="range" id="lo" min="${min}" max="${max}" step="${step}" value="${state.lo}" aria-label="Minimum"${span?'':' disabled'}>
+        <input type="range" id="hi" min="${min}" max="${max}" step="${step}" value="${state.hi}" aria-label="Maximum"${span?'':' disabled'}>
+      </div>`;
+    const lo=pop.querySelector('#lo'), hi=pop.querySelector('#hi'), fill=pop.querySelector('#rfill');
+    const rlo=pop.querySelector('#rlo'), rhi=pop.querySelector('#rhi');
+    const sync = () => {
+      let a=+lo.value, b=+hi.value; if(a>b){[a,b]=[b,a];}
+      const pa = span?(a-min)/span*100:0, pb = span?(b-min)/span*100:100;
+      fill.style.left=pa+'%'; fill.style.width=(pb-pa)+'%';
+      rlo.textContent=a.toFixed(3); rhi.textContent=b.toFixed(3);
+      if(!span || (a<=min && b>=max)){ delete activeFilters[cls]; delete filterState[cls]; }
+      else { filterState[cls]={type:'range',lo:a,hi:b}; activeFilters[cls]=it=>{const v=parseFloat(it.values()[cls]);return v>=a&&v<=b;}; }
+      markFilter(cls,!!activeFilters[cls]); apply();
+    };
+    lo.addEventListener('input',sync); hi.addEventListener('input',sync);
+    pop.querySelector('[data-all]').addEventListener('click',()=>{lo.value=min;hi.value=max;sync();});
+    sync();
+  }
+  function openText(cls){
+    const term = filterState[cls]?.type==='text' ? filterState[cls].term : '';
+    pop.innerHTML = `<div class="head"><span>Contains</span><a data-all role="button" tabindex="0">clear</a></div><input type="text" placeholder="text…" value="${esc(term)}" aria-label="Text filter">`;
+    const inp = pop.querySelector('input');
+    const sync = () => {
+      const t = inp.value.trim().toLowerCase();
+      if(!t){ delete activeFilters[cls]; delete filterState[cls]; }
+      else { filterState[cls]={type:'text',term:inp.value}; activeFilters[cls]=it=>it.values()[cls].toLowerCase().includes(t); }
+      markFilter(cls,!!activeFilters[cls]); apply();
+    };
+    inp.addEventListener('input',sync);
+    pop.querySelector('[data-all]').addEventListener('click',()=>{inp.value='';sync();});
+    inp.focus();
+  }
+
+  document.getElementById('hbhead').addEventListener('click', e => {
+    const btn = e.target.closest('.filt'); if(!btn) return;
+    e.stopPropagation();
+    const cls = btn.dataset.cls; const col = COLUMNS.find(c=>c.cls===cls);
+    if(popCls===cls && pop.classList.contains('open')){ closePop(); return; }
+    closePop(); popCls = cls;
+    if(col.filter==='categorical') openCategorical(cls);
+    else if(col.filter==='range') openRange(cls);
+    else openText(cls);
+    const r = btn.getBoundingClientRect();
+    pop.style.left = (window.scrollX + r.left - 8) + 'px';
+    pop.style.top  = (window.scrollY + r.bottom + 6) + 'px';
+    pop.classList.add('open'); btn.setAttribute('aria-expanded','true');
+  });
+  document.addEventListener('click', e => { if(!pop.contains(e.target) && !e.target.closest('.filt')) closePop(); });
+  document.addEventListener('keydown', e => { if(e.key==='Escape') closePop(); });
+
+  const table = document.getElementById('hbtbl');
+  let dragCol = null;
+  const idx = th => [...th.parentNode.children].indexOf(th);
+  function moveColumn(from,to){
+    if(from===to || from==null) return;
+    [...table.querySelectorAll('tr')].forEach(tr => {
+      const cells = [...tr.children], node = cells[from];
+      tr.insertBefore(node, from<to ? cells[to].nextSibling : cells[to]);
+    });
+  }
+  document.querySelectorAll('#hbhead th').forEach(th => {
+    th.addEventListener('dragstart', () => { dragCol = idx(th); th.classList.add('dragging'); });
+    th.addEventListener('dragend',   () => th.classList.remove('dragging'));
+    th.addEventListener('dragover',  e => { e.preventDefault(); th.classList.add('drop-target'); });
+    th.addEventListener('dragleave', () => th.classList.remove('drop-target'));
+    th.addEventListener('drop', e => { e.preventDefault(); th.classList.remove('drop-target'); moveColumn(dragCol, idx(th)); dragCol = null; });
+  });
+})();
+</script>
+
+<!-- ═════════ BLOCK: experiment ═════════ -->
+<script>
+(function () {
+  const METRICS = [
+    { name:'AUPRC',   value:0.873, max:1 },
+    { name:'AUROC',   value:0.911, max:1 },
+    { name:'C-index', value:0.786, max:1 },
+    { name:'Recall',  value:0.742, max:1 },
+  ];
+  const CM = { labels:['Stable','Converter'], matrix:[[156, 14], [21, 109]] };
+  const TIMELINE = [
+    { t:'2026-05-29 08:12', text:'Job submitted · anchored_cox_v3 · mni_b2 fusion' },
+    { t:'2026-05-29 08:40', text:'Epoch 12 — best val/auprc 0.861 checkpointed' },
+    { t:'2026-05-29 09:55', text:'Training complete · test C-index 0.786' },
+    { t:'2026-05-29 10:10', text:'Report generated · flagged batch-wise Cox for review' },
+  ];
+
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+  const linkify = v => esc(v).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" rel="noopener noreferrer">${u}</a>`);
+  const pct = (v,m) => m ? Math.max(0,Math.min(100,v/m*100)) : 0;
+
+  document.getElementById('hbmetrics').innerHTML =
+    `<thead><tr><th>Metric</th><th class="num">Value</th></tr></thead><tbody>` +
+    METRICS.map(m => `<tr><td>${linkify(m.name)}</td><td class="num"><span class="mnum">${esc(m.value.toFixed(3))}</span>
+      <span class="spark"><i style="width:${pct(m.value,m.max).toFixed(0)}%"></i></span></td></tr>`).join('') +
+    `</tbody>`;
+
+  const cm = document.getElementById('hbcm');
+  const flat = CM.matrix.flat(); const mx = Math.max(...flat,1);
+  let html = `<div class="axis"></div>` + CM.labels.map(l => `<div class="axis">pred ${linkify(l)}</div>`).join('');
+  CM.matrix.forEach((row,i) => {
+    html += `<div class="axis">true ${linkify(CM.labels[i])}</div>`;
+    row.forEach((v,j) => {
+      const on = i===j; const a = v/mx;
+      const bg = on ? `color-mix(in srgb, var(--accent) ${Math.round(a*70)+15}%, var(--panel))`
+                    : `color-mix(in srgb, var(--mute) ${Math.round(a*40)+8}%, var(--panel))`;
+      html += `<div class="cell" style="background:${bg}; color:${on?'var(--panel)':'var(--ink)'}">${esc(v)}</div>`;
+    });
+  });
+  cm.innerHTML = html;
+
+  document.getElementById('hbtimeline').innerHTML =
+    TIMELINE.map(e => `<div class="ev"><time>${linkify(e.t)}</time><p>${linkify(e.text)}</p></div>`).join('');
+})();
+</script>
+
+<!-- ═════════ BLOCK: flowchart ═════════ -->
+<script>
+(function () {
+  const { createApp } = Vue;
+  const NW = 158, NH = 64;
+  const FlowFigure = {
+    props: { nodes: Array, edges: Array },
+    data() { return { drag: null, NW, NH }; },
+    computed: {
+      W() { return Math.max(...this.nodes.map(n => n.x)) + NW + 60; },
+      H() { return Math.max(...this.nodes.map(n => n.y)) + NH + 60; },
+      wires() {
+        return this.edges.map(e => {
+          const s = this.byId(e.from), t = this.byId(e.to);
+          const a = this.anchor(s, this.cx(t), this.cy(t));
+          const b = this.anchor(t, this.cx(s), this.cy(s));
+          return { d: this.edgePath(a, b), a, b };
+        });
+      },
+    },
+    methods: {
+      byId(id){ return this.nodes.find(n => n.id === id); },
+      cx(n){ return n.x + NW/2; }, cy(n){ return n.y + NH/2; },
+      anchor(n, tx, ty){
+        const cx = this.cx(n), cy = this.cy(n), dx = tx-cx, dy = ty-cy;
+        const s = Math.min(dx ? (NW/2)/Math.abs(dx) : Infinity, dy ? (NH/2)/Math.abs(dy) : Infinity);
+        return { x: cx + dx*s, y: cy + dy*s };
+      },
+      edgePath(a, b){
+        const dx = b.x-a.x, dy = b.y-a.y;
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          const k = Math.max(30, Math.abs(dx)*0.5) * (Math.sign(dx) || 1);
+          return `M ${a.x} ${a.y} C ${a.x+k} ${a.y} ${b.x-k} ${b.y} ${b.x} ${b.y}`;
+        }
+        const k = Math.max(30, Math.abs(dy)*0.5) * (Math.sign(dy) || 1);
+        return `M ${a.x} ${a.y} C ${a.x} ${a.y+k} ${b.x} ${b.y-k} ${b.x} ${b.y}`;
+      },
+      slices(n){ return n.variant === 'stack' ? [2,1,0] : [0]; },
+      onDown(ev, n){ this.drag = { n, ox: ev.clientX - n.x, oy: ev.clientY - n.y }; },
+      onMove(ev){ if (this.drag) { this.drag.n.x = ev.clientX - this.drag.ox; this.drag.n.y = ev.clientY - this.drag.oy; } },
+      onUp(){ this.drag = null; },
+    },
+    template: `
+      <svg :viewBox="'0 0 ' + W + ' ' + H" @mousemove="onMove" @mouseup="onUp" @mouseleave="onUp">
+        <defs>
+          <marker id="hbarrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)" />
+          </marker>
+        </defs>
+        <path v-for="(w,i) in wires" :key="'e'+i" :d="w.d" class="edge" marker-end="url(#hbarrow)" />
+        <g v-for="(n,i) in nodes" :key="n.id" class="node" :transform="'translate('+n.x+','+n.y+')'" @mousedown="onDown($event, n)">
+          <rect v-for="s in slices(n)" :key="s" :x="s*5" :y="-s*5" :width="NW" :height="NH" rx="6" />
+          <text class="idx" x="14" y="20">{{ String(i+1).padStart(2,'0') }}</text>
+          <text class="label" :x="NW/2" :y="NH/2+11" text-anchor="middle">{{ n.label }}</text>
+        </g>
+        <circle v-for="(w,i) in wires" :key="'pa'+i" class="port" :cx="w.a.x" :cy="w.a.y" r="4" />
+        <circle v-for="(w,i) in wires" :key="'pb'+i" class="port" :cx="w.b.x" :cy="w.b.y" r="4" />
+      </svg>`,
+  };
+  createApp({
+    components: { 'flow-figure': FlowFigure },
+    data() {
+      return {
+        nodes: [
+          { id:'ingest',  label:'Ingest NPY',  x:48,  y:70,  variant:'stack' },
+          { id:'prep',    label:'Preprocess',  x:330, y:70 },
+          { id:'model',   label:'Image Model', x:330, y:250 },
+          { id:'fuse',    label:'Late Fusion', x:612, y:250 },
+          { id:'cox',     label:'Cox Head',    x:612, y:70 },
+        ],
+        edges: [
+          { from:'ingest', to:'prep' },
+          { from:'prep',   to:'model' },
+          { from:'model',  to:'fuse' },
+          { from:'fuse',   to:'cox' },
+        ],
+      };
+    },
+  }).mount('#flowapp');
+})();
+</script>
+</body>
+</html>

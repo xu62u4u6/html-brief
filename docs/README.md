@@ -13,6 +13,7 @@ Every generated page should satisfy these constraints:
 - Reopened filter popovers must show the current active filter state.
 - Numeric range filters must handle constant columns without division by zero.
 - Filter buttons must expose at least basic `aria-label`, `aria-expanded`, and Escape-to-close behavior.
+- Binary prediction reports should use the classification diagnostics block when per-case scores are available.
 - The final response must mention that CDN-backed output needs network access.
 
 ## Template adaptation checklist

@@ -3,14 +3,14 @@
   Features: reactive node/edge model · drag nodes · wires anchor to node borders · arrowheads ·
             dynamic endpoint dots · adaptive bezier · many-to-one convergence · stacked-slice glyph.
   How to adapt: replace `nodes` (id,label,x,y,kind[,variant]) and `edges` (from,to). kind ∈ image|table|fusion|step.
-  CRITICAL (PATTERNS #9): ALL svg lives in a component STRING template — never raw <svg> in the mounted #app HTML.
+  CRITICAL (PATTERNS #12): ALL svg lives in a component STRING template — never raw <svg> in the mounted #app HTML.
   Tokens (--accent etc.) come from the page :root. CDN: <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
-  See PATTERNS.md #8 (sizing) #10 (single source of truth) #11 (anchor) #12 (bezier) #13 (stack).
+  See PATTERNS.md #11 (sizing) #13 (single source of truth) #14 (anchor) #15 (bezier) #16 (stack).
 -->
 <style>
   .hb-flow { border:1px solid var(--hair); border-radius:8px; background:var(--panel);
     background-image: radial-gradient(var(--hair) 1px, transparent 1px); background-size:22px 22px; min-height:0; }
-  .hb-flow svg { display:block; width:100%; height:100%; }            /* PATTERNS #8 */
+  .hb-flow svg { display:block; width:100%; height:100%; }            /* PATTERNS #11 */
   .hb-flow .edge { fill:none; stroke:var(--accent); stroke-width:2; }
   .hb-flow .node rect { fill:var(--panel); stroke:var(--ink); stroke-width:1.5; cursor:grab; transition:stroke .15s; filter:drop-shadow(2px 3px 0 color-mix(in srgb, var(--ink) 10%, transparent)); }
   .hb-flow .node:hover rect { stroke:var(--accent); }
@@ -34,7 +34,7 @@
     computed: {
       W() { return Math.max(...this.nodes.map(n => n.x)) + NW + 60; },
       H() { return Math.max(...this.nodes.map(n => n.y)) + NH + 60; },
-      wires() {                                  // PATTERNS #10: one source for path + dots
+      wires() {                                  // PATTERNS #13: one source for path + dots
         return this.edges.map(e => {
           const s = this.byId(e.from), t = this.byId(e.to);
           const a = this.anchor(s, this.cx(t), this.cy(t));
@@ -46,12 +46,12 @@
     methods: {
       byId(id) { return this.nodes.find(n => n.id === id); },
       cx(n) { return n.x + NW / 2; }, cy(n) { return n.y + NH / 2; },
-      anchor(n, tx, ty) {                        // PATTERNS #11: ray-rect intersection
+      anchor(n, tx, ty) {                        // PATTERNS #14: ray-rect intersection
         const cx = this.cx(n), cy = this.cy(n), dx = tx - cx, dy = ty - cy;
         const s = Math.min(dx ? (NW / 2) / Math.abs(dx) : Infinity, dy ? (NH / 2) / Math.abs(dy) : Infinity);
         return { x: cx + dx * s, y: cy + dy * s };
       },
-      edgePath(a, b) {                           // PATTERNS #12: control points on dominant axis
+      edgePath(a, b) {                           // PATTERNS #15: control points on dominant axis
         const dx = b.x - a.x, dy = b.y - a.y;
         if (Math.abs(dx) >= Math.abs(dy)) {
           const k = Math.max(30, Math.abs(dx) * 0.5) * (Math.sign(dx) || 1);
@@ -60,7 +60,7 @@
         const k = Math.max(30, Math.abs(dy) * 0.5) * (Math.sign(dy) || 1);
         return `M ${a.x} ${a.y} C ${a.x} ${a.y + k} ${b.x} ${b.y - k} ${b.x} ${b.y}`;
       },
-      slices(n) { return n.variant === 'stack' ? [2, 1, 0] : [0]; },   // PATTERNS #13
+      slices(n) { return n.variant === 'stack' ? [2, 1, 0] : [0]; },   // PATTERNS #16
       onDown(ev, n) { this.drag = { n, ox: ev.clientX - n.x, oy: ev.clientY - n.y }; },
       onMove(ev) { if (this.drag) { this.drag.n.x = ev.clientX - this.drag.ox; this.drag.n.y = ev.clientY - this.drag.oy; } },
       onUp() { this.drag = null; },
